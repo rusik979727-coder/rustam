@@ -35,11 +35,11 @@ CLIPS = [
 ]
 
 GRADE = {
-    "cool": "eq=contrast=1.07:saturation=0.86:gamma=0.97,colorbalance=rs=-0.03:gs=0.0:bs=0.05:rh=0.04:bh=-0.04",
-    "dark": "eq=contrast=1.12:saturation=0.55:gamma=0.88:brightness=-0.03,colorbalance=rs=-0.04:bs=0.07:rh=0.0:bh=0.02",
-    "warm": "eq=contrast=1.06:saturation=0.95:gamma=1.0,colorbalance=rs=0.01:bs=-0.01:rm=0.04:bm=-0.03:rh=0.06:gh=0.02:bh=-0.05",
+    "cool": "eq=contrast=1.03:saturation=1.0",
+    "dark": "eq=contrast=1.05:saturation=0.8:gamma=0.94",
+    "warm": "eq=contrast=1.03:saturation=1.02,colorbalance=rh=0.02:bh=-0.02",
 }
-FILM = "curves=all='0/0.035 0.25/0.225 0.6/0.63 1/0.965',vignette=angle=PI/4.6,noise=alls=5:allf=t"
+FILM = "curves=all='0/0.01 0.5/0.5 1/0.99',vignette=angle=PI/7,noise=alls=2:allf=t"
 
 timeline, t = [], 0.0
 for c in CLIPS:
