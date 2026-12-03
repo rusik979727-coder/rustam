@@ -143,7 +143,6 @@ label{font-weight:700;display:block;margin:14px 0 6px}
  <a href="#today" data-v="today">Бүгін</a>
  <a href="#cards" data-v="cards">Карточка</a>
  <a href="#dict" data-v="dict">Сөздік</a>
- <a href="#chat" data-v="chat">Мұғалім</a>
 </nav>
 <main id="app"><p class="mute">Жүктелуде…</p></main>
 <div id="modal"></div>
@@ -188,9 +187,7 @@ function touch(){const n=dayN();if(S.lastN!==n){S.streak=S.lastN===n-1?S.streak+
 
 /* ---------- CAPABILITIES ---------- */
 const use=n=>(window.claude&&window.claude.use)?window.claude.use(n).catch(()=>null):Promise.resolve(null);
-let tts=null,sample=null,ref=null,writing=false,dirty=false,saveT=0;
-use("tts").then(t=>{tts=t});
-use("sample").then(s=>{sample=s;if(["today","chat","dict","cards"].includes(view))render()});
+let ref=null,writing=false,dirty=false,saveT=0;
 function setSync(t){$("#sync").textContent=t}
 function save(){S.updatedAt=Date.now();try{localStorage.setItem(LSK,JSON.stringify(S))}catch(e){}hdr();clearTimeout(saveT);saveT=setTimeout(push,1200)}
 async function push(){if(!ref)return;if(writing){dirty=true;return}writing=true;setSync("Сақталуда…");
@@ -205,7 +202,6 @@ async function pull(){if(!ref)return;try{const s=await ref.get();if(s.exists){co
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")pull()});
 
 async function say(text,slow){const rate=slow?0.6:S.rate;
- if(tts){try{await tts.speak(text,{language:"en",rate});return}catch(e){if(!e||!["not_granted","capability_disabled","capability_removed","rate_limited"].includes(e.code))return;if(e.code!=="rate_limited")tts=null}}
  if("speechSynthesis" in window){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang="en-US";u.rate=rate;speechSynthesis.speak(u)}}
 const SPK='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
 const slowBtn=t=>`<button class="say slow" data-a="say" data-slow="1" data-t="${esc(t)}" aria-label="Баяу тыңдау" title="Баяу">0.6×</button>`;
@@ -214,7 +210,7 @@ const sayBtn=(t,big)=>`<button class="say${big?" big":""}" data-a="say" data-t="
 /* ---------- HEADER / ROUTING ---------- */
 function hdr(){$("#hLv").textContent=S.level+" · "+LVN[S.level];$("#hSt").textContent=S.streak;$("#hXp").textContent=Math.round(S.xp)}
 let view="today";
-function route(){const h=location.hash.slice(1);view=["today","cards","dict","chat"].includes(h)?h:"today";render()}
+function route(){const h=location.hash.slice(1);view=["today","cards","dict"].includes(h)?h:"today";render()}
 window.addEventListener("hashchange",route);
 
 /* ---------- CARDS ---------- */
@@ -239,7 +235,7 @@ function vCards(){
  <div class="card ruled" style="margin-top:14px"><div class="flash" data-a="flip">
  ${picEl(w)}
  ${front||sess.flip?`<div class="row" style="justify-content:center"><div class="word">${esc(w.en)}</div>${sayBtn(w.en,1)}${slowBtn(w.en)}</div>`:`<div class="kz">${esc(w.kz)}</div>`}
- ${sess.flip?`<div class="back"><div class="tr">[${esc(w.tr)}]</div><div class="kz" style="margin-top:8px">${esc(w.kz)}</div>${(S.mn||{})[key(w)]?`<div class="answer small mn">${esc(S.mn[key(w)])}</div>`:sample?`<button class="btn ghost" style="margin-top:12px" data-a="mn">Есте сақтау тәсілі</button><div class="answer small mn" id="mnA"></div>`:""}</div>`:`<p class="mute">Ойлап көріңіз, сосын басыңыз — жауабы ашылады</p>`}
+ ${sess.flip?`<div class="back"><div class="tr">[${esc(w.tr)}]</div><div class="kz" style="margin-top:8px">${esc(w.kz)}</div></div>`:`<p class="mute">Ойлап көріңіз, сосын басыңыз — жауабы ашылады</p>`}
  </div></div>
  ${sess.flip?`<div class="grades"><button class="btn g0" data-a="g" data-g="0">Білмедім<small>қайта көрсету</small></button><button class="btn g1" data-a="g" data-g="1">Қиын<small>ертең</small></button><button class="btn g2" data-a="g" data-g="2">Білдім<small>${IV[Math.min(6,(c?c.b:0)+1)]} күннен соң</small></button></div>`:`<div class="grades" style="grid-template-columns:1fr"><button class="btn" data-a="flip">Жауабын көрсету</button></div>`}
  <p class="small mute" style="margin-top:14px">Әр сөз «Білдім» басқан сайын сирек қайталанады: 1, 2, 4, 7, 15, 30 күн. Осылай ұзақ есте қалады.</p>`}
@@ -251,7 +247,7 @@ function readyUp(){if(S.level==="C1")return false;const sc=Object.keys(S.hist).s
  const lw=allWords().filter(w=>w.l===S.level),kn=lw.filter(w=>(S.cards[key(w)]||{}).b>=3).length;
  return sc.length>=5&&sc.reduce((a,b)=>a+b,0)/sc.length>=85&&kn>=lw.length*.7}
 function vToday(){const st=stats(),h=H(),due=dueCount(),fl=freshLeft(),w=wordOfDay(),t=S.task&&S.task.d===today()&&S.task.items?S.task:null;
- const cardsDone=due===0&&fl===0,taskDone=t&&t.res,talked=(S.chat||[]).length>0&&h.ch;
+ const cardsDone=due===0&&fl===0,taskDone=t&&t.res;
  const days=[];for(let i=13;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const k=d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());days.push({k,c:(S.hist[k]||{}).c||0,i})}
  const mx=Math.max(10,...days.map(d=>d.c));
  return `${readyUp()?`<div class="banner"><div style="flex:1"><b>Келесі деңгейге дайынсыз!</b><br>${S.level} сөздерінің 70%-ын жаттадыңыз, жаттығулар 85%-дан жоғары.</div><button class="btn" data-a="lvup">${LV[lvi(S.level)+1]} сөздеріне өту</button></div>`:""}
@@ -266,7 +262,6 @@ function vToday(){const st=stats(),h=H(),due=dueCount(),fl=freshLeft(),w=wordOfD
   <ul class="plan">
    <li><span class="tick ${cardsDone?"done":""}">${cardsDone?"✓":"1"}</span><div class="grow"><b>Сөз карточкалары</b><div class="small mute">${due} қайталау · ${fl} жаңа сөз</div></div><a class="btn ${cardsDone?"ghost":""}" href="#cards">${cardsDone?"Қарау":"Бастау"}</a></li>
    <li><span class="tick ${taskDone?"done":""}">${taskDone?"✓":"2"}</span><div class="grow"><b>Сөз жаттығуы</b><div class="small mute">${taskDone?`Нәтиже: ${t.res.score}%`:"Сурет, тыңдау, жазу — 10 сұрақ"}</div></div></li>
-   <li><span class="tick ${talked?"done":""}">${talked?"✓":"3"}</span><div class="grow"><b>Мұғаліммен сабақ</b><div class="small mute">Сұрақ қойыңыз, жаңа сөздерді сөздікке қосыңыз</div></div><a class="btn ghost" href="#chat">Ашу</a></li>
   </ul></div>
  </div>
  <div class="card" id="task">${vTask(t)}</div>
@@ -324,44 +319,10 @@ function vDict(){return `<h2>Сөздік</h2><p class="mute">${allWords().lengt
  <div class="card"><div class="list" id="dlist">${dRows()}</div></div>
  <div>
  <div class="card"><h3>Сөз қосу</h3><form id="addf"><label for="aen">Ағылшынша</label><input type="text" id="aen" required autocomplete="off"><label for="akz">Қазақша</label><input type="text" id="akz" required autocomplete="off"><label for="atr">Айтылуы (міндетті емес)</label><input type="text" id="atr" autocomplete="off"><label for="apic">Сурет-эмодзи (міндетті емес)</label><input type="text" id="apic" autocomplete="off" placeholder="мысалы 🚗"><button class="btn" style="margin-top:14px">Карточкаға қосу</button></form></div>
- <div class="card" style="margin-top:18px"><h3>Claude-дан жаңа сөздер</h3><p class="small mute">Тақырып жазыңыз — Claude ${S.level} деңгейіне сай 10 жаңа сөз әкеледі.</p>
- ${sample?`<form id="genf"><input type="text" id="gtopic" placeholder="Мысалы: қонақүй, жұмыс, спорт" autocomplete="off"><button class="btn red" style="margin-top:10px">10 сөз алу</button></form><p class="small mute" id="gmsg"></p>`:`<p class="mute">Claude қолжетімсіз.</p>`}</div>
  </div></div>`}
 function dRows(){const q=dq.toLowerCase();const list=allWords().filter(w=>(dl==="all"||(dl==="my"?w.c:w.l===dl))&&(!q||w.en.toLowerCase().includes(q)||w.kz.toLowerCase().includes(q)));
  if(!list.length)return `<p class="mute">Ештеңе табылмады.</p>`;
  return list.map(w=>{const c=S.cards[key(w)],s=c?(c.b>=3?2:1):0;return `<div class="wrow">${sayBtn(w.en)}<div class="wcell"><span class="mini${nG(pic(w))>1?" two":""}" style="--h:${hue(w.en)}" aria-hidden="true">${esc(pic(w))}</span><div><b>${esc(w.en)}</b> <span class="lv">${esc(w.l)}</span><div class="small mute">[${esc(w.tr||"")}]</div></div></div><div class="kzc">${esc(w.kz)}</div><span class="dot s${s}" title="${["Жаңа","Үйренуде","Жатталды"][s]}"></span></div>`}).join("")}
-async function genWords(topic){const m=$("#gmsg");m.textContent="Claude сөздер іздеп жатыр…";
- try{const have=new Set(allWords().map(key));const r=await sample.json(`Give 10 useful English words or short phrases for a Kazakh-speaking learner at CEFR level ${S.level}${topic?` on the topic "${topic}"`:""}. Avoid very basic words below the level. Return ONLY JSON {"words":[{"en":string,"tr":string (approximate pronunciation written in Kazakh Cyrillic letters),"kz":string (Kazakh translation),"pic":string (1-2 emoji that picture the meaning, as memorable as possible)}]}.`,{modelTier:"quick"});
-  const ws=(r&&Array.isArray(r.words)?r.words:[]).filter(w=>w&&w.en&&w.kz&&!have.has(String(w.en).toLowerCase())).map(w=>({en:String(w.en).slice(0,60),tr:String(w.tr||"").slice(0,60),kz:String(w.kz).slice(0,80),p:String(w.pic||"").slice(0,16),l:S.level}));
-  S.custom=(S.custom||[]).concat(ws);save();dl="my";render();setTimeout(()=>{const g=$("#gmsg");if(g)g.textContent=ws.length+" жаңа сөз қосылды — олар карточкаларда шығады."},0)}
- catch(e){m.textContent="Қазір мүмкін болмады, сәлден соң қайталаңыз."}}
-
-/* ---------- CHAT (AI teacher) ---------- */
-const QUICK=[["Жаңа сабақ","Маған менің деңгейіме сай жаңа сабақ өткізші: бір тақырып, түсіндірме, мысалдар және 3 жаттығу."],["Сөйлемімді тексер","Мына сөйлемімді тексеріп, қатесін түсіндірші: "],["Сөзді түсіндір","Мына сөздің мағынасын, айтылуын және 3 мысалын берші: "],["Диалог құр","Маған қонақүйде болатын қысқа диалог құрып, аудармасын берші."],["Ағылшынша сөйлесейік","Let's practice! Ask me simple questions in English one by one and correct my mistakes in Kazakh."],["Бүгін не үйренейін?","Менің деңгейіме сай бүгін не үйренуім керек? Қысқа жоспар берші."]];
-let chatBusy=false;
-function vChat(){const m=S.chat||[];
- return `<div class="row" style="justify-content:space-between"><h2>Claude мұғалім</h2>${m.length?`<button class="btn ghost" data-a="chatclear">Жаңа сөйлесу</button>`:""}</div>
- <p class="mute">Кез келген сұрақты қазақша немесе ағылшынша жазыңыз. Мұғалім сіздің деңгейіңізді (${S.level}) біледі.</p><p class="small mute">Әр хабарлама Claude лимитіңізден аздап жұмсайды. Карточкалар, сөздік және жаттығу лимит жұмсамайды.</p>
- ${sample?"":`<p class="fb no">Claude мұғалімі осы терезеде қолжетімсіз. Қосымшаны claude.ai-да (телефонда Claude қосымшасында) ашыңыз.</p>`}
- <div class="card chat" id="chatbox">${m.length?m.map((x,i)=>`<div class="msg ${x.r}">${x.r==="a"?`<span class="who">Мұғалім</span>`:""}<div class="bub" ${i===m.length-1&&x.live?'id="live"':""}>${esc(x.t)}</div></div>`).join(""):`<div class="empty"><p class="kz" style="font-size:22px">Сәлем! Не сұрағыңыз келеді?</p><p class="mute">Төмендегі батырмалардан бастауға болады.</p></div>`}</div>
- ${(S.chat||[]).some(x=>x.r==="a"&&!x.live)?`<div class="row" style="margin-top:12px"><button class="btn" data-a="chatwords">Осы сабақтағы жаңа сөздерді сөздікке қосу</button><span class="small mute" id="cwmsg"></span></div>`:""}
- <div class="chips">${QUICK.map(([t,p])=>`<button class="chip" data-a="quick" data-p="${esc(p)}">${t}</button>`).join("")}</div>
- <form id="chatf" class="row" style="align-items:flex-end"><textarea id="chatq" placeholder="Сұрағыңызды жазыңыз…" style="flex:1;min-height:56px" ${sample?"":"disabled"}></textarea><button class="btn red" style="min-height:56px" ${sample&&!chatBusy?"":"disabled"}>Жіберу</button></form>`}
-async function sendChat(q){if(chatBusy||!sample)return;chatBusy=true;S.chat=(S.chat||[]).concat({r:"u",t:q});
- const hist=S.chat.slice(-6);while(hist.length&&hist[0].r!=="u")hist.shift();
- const sys=`You are the main English teacher (grammar, speaking, reading, everything) inside a vocabulary app for a Kazakh-speaking adult at CEFR level ${S.level}. Reply in Kazakh (Cyrillic) unless the learner asks to practise in English. Keep answers short and clear (under 120 words), give English examples with Kazakh translations, and gently correct any English mistakes the learner makes. Plain text, no markdown symbols.\n\n`;
- const msgs=hist.map((x,i)=>({role:x.r==="u"?"user":"assistant",content:(i===0?sys:"")+x.t}));
- S.chat.push({r:"a",t:"…",live:1});render();scrollChat();
- let out="";try{const r=await sample(msgs,{modelTier:"quick",cache:false,onText:({text})=>{out=text;const el=$("#live");if(el){el.textContent=text;scrollChat()}}});out=(r&&r.text)||out}
- catch(e){out=out||"Қазір жауап бере алмадым, сәлден соң қайталап көріңіз.";if(e&&e.code==="not_granted")sample=null}
- H().ch=1;const last=S.chat[S.chat.length-1];last.t=out;delete last.live;S.chat=S.chat.slice(-40);chatBusy=false;touch();save();if(view==="chat"){render();scrollChat()}}
-async function chatWords(){const el=$("#cwmsg");if(!sample){el.textContent="Claude қолжетімсіз.";return}el.textContent="Claude сөздерді іріктеп жатыр…";
- const have=new Set(allWords().map(key));const txt=(S.chat||[]).slice(-8).map(x=>(x.r==="u"?"Learner: ":"Teacher: ")+x.t).join("\n").slice(-6000);
- try{const r=await sample.json(`From this English lesson between a teacher and a Kazakh-speaking learner, pick the useful English words or short phrases the learner should memorise (up to 12). Return ONLY JSON {"words":[{"en":string,"tr":string (approximate pronunciation written in Kazakh Cyrillic letters),"kz":string (Kazakh translation),"pic":string (1-2 emoji that picture the meaning)}]}.\nLesson:\n${txt}`,{modelTier:"quick"});
-  const ws=(r&&Array.isArray(r.words)?r.words:[]).filter(w=>w&&w.en&&w.kz&&!have.has(String(w.en).toLowerCase())).map(w=>({en:String(w.en).slice(0,60),tr:String(w.tr||"").slice(0,60),kz:String(w.kz).slice(0,80),p:String(w.pic||"").slice(0,16),l:S.level}));
-  S.custom=(S.custom||[]).concat(ws);save();el.textContent=ws.length?ws.length+" сөз қосылды: "+ws.map(w=>w.en).join(", ")+". Олар карточкаларда шығады.":"Жаңа сөз табылмады — бәрі сөздікте бар."}
- catch(e){el.textContent="Қазір мүмкін болмады, сәлден соң қайталаңыз."}}
-function scrollChat(){const b=$("#chatbox");if(b)b.scrollTop=b.scrollHeight}
 
 /* ---------- SETTINGS ---------- */
 let rst=false;
@@ -374,24 +335,19 @@ function settings(){$("#modal").innerHTML=`<div class="modal" data-a="mclose"><d
 
 /* ---------- RENDER & EVENTS ---------- */
 function render(){hdr();for(const a of document.querySelectorAll("#tabs a"))a.classList.toggle("on",a.dataset.v===view);
- const V={today:vToday,cards:vCards,dict:vDict,chat:vChat};$("#app").innerHTML=V[view]()}
+ const V={today:vToday,cards:vCards,dict:vDict};$("#app").innerHTML=V[view]()}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b)return;const a=b.dataset.a;
  if(a==="mclose"&&b!==e.target&&b.classList.contains("modal"))return;
  if(a==="say"){say(b.dataset.t,b.dataset.slow==="1");return}
  if(a==="flip"){if(!sess.flip){sess.flip=true;render();const w=sess.q[sess.i];if(S.dir==="kz")say(w.en)}return}
  if(a==="g"){grade(+b.dataset.g);return}
- if(a==="mn"){const w=sess.q[sess.i],k=key(w),el=$("#mnA");b.remove();el.textContent="Claude ойлап жатыр…";
-  sample(`Help a Kazakh-speaking learner memorise the English word "${w.en}" (meaning: ${w.kz}). In Kazakh (Cyrillic), under 70 words, plain text: 1) a vivid, funny memory hook linking the SOUND of the English word to a Kazakh word or image, 2) one short English example sentence with Kazakh translation.`,{modelTier:"quick",onText:({text})=>{el.textContent=text}}).then(r=>{const t=(r&&r.text)||el.textContent;S.mn=S.mn||{};S.mn[k]=t.slice(0,600);const ks=Object.keys(S.mn);if(ks.length>200)delete S.mn[ks[0]];save()}).catch(()=>{el.textContent="Қазір мүмкін болмады."});return}
  if(a==="more"){S.newPerDay;const h=H();h.n=Math.max(0,(h.n||0)-5);sess=null;save();render();return}
  if(a==="dir"){S.dir=b.dataset.d;sess&&(sess.flip=false);save();render();return}
  if(a==="newtask"){newTask();return}
  if(a==="ans"){S.task.ans[b.dataset.i]=b.dataset.v;save();$("#task").innerHTML=vTask(S.task);return}
  if(a==="check"){for(const el of document.querySelectorAll(".tin"))S.task.ans[el.dataset.i]=el.value;checkTask();return}
- if(a==="chatwords"){chatWords();return}
  if(a==="lvup"){S.level=LV[lvi(S.level)+1];sess=null;save();render();return}
  if(a==="dl"){dl=b.dataset.l;render();return}
- if(a==="quick"){const q=$("#chatq");q.value=b.dataset.p;q.focus();return}
- if(a==="chatclear"){S.chat=[];save();render();return}
  if(a==="settings"){rst=false;settings();return}
  if(a==="mclose"){$("#modal").innerHTML="";return}
  if(a==="reset"){if(!rst){rst=true;settings();return}const keep={newPerDay:S.newPerDay,rate:S.rate};S=Object.assign(JSON.parse(JSON.stringify(DEF)),keep);sess=null;T=null;$("#modal").innerHTML="";save();render();return}
@@ -404,8 +360,6 @@ document.addEventListener("change",e=>{const t=e.target;
 document.addEventListener("input",e=>{if(e.target.id==="dq"){dq=e.target.value;$("#dlist").innerHTML=dRows()}});
 document.addEventListener("submit",e=>{e.preventDefault();const f=e.target;
  if(f.id==="addf"){const en=$("#aen").value.trim(),kz=$("#akz").value.trim();if(!en||!kz)return;if(!allWords().some(w=>key(w)===en.toLowerCase())){S.custom=(S.custom||[]).concat({en,kz,tr:$("#atr").value.trim(),p:$("#apic").value.trim().slice(0,16),l:S.level});save()}dl="my";render()}
- if(f.id==="genf")genWords($("#gtopic").value.trim());
- if(f.id==="chatf"){const el=$("#chatq"),q=el.value.trim();if(q){el.value="";sendChat(q)}}
 });
 document.addEventListener("keydown",e=>{if(view!=="cards"||!sess||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
  if(e.key===" "||e.key==="Enter"){if(!sess.flip&&sess.i<sess.q.length){e.preventDefault();sess.flip=true;render()}}
