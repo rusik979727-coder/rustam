@@ -341,18 +341,18 @@ const QUICK=[["Жаңа сабақ","Маған менің деңгейіме с
 let chatBusy=false;
 function vChat(){const m=S.chat||[];
  return `<div class="row" style="justify-content:space-between"><h2>Claude мұғалім</h2>${m.length?`<button class="btn ghost" data-a="chatclear">Жаңа сөйлесу</button>`:""}</div>
- <p class="mute">Кез келген сұрақты қазақша немесе ағылшынша жазыңыз. Мұғалім сіздің деңгейіңізді (${S.level}) біледі.</p>
+ <p class="mute">Кез келген сұрақты қазақша немесе ағылшынша жазыңыз. Мұғалім сіздің деңгейіңізді (${S.level}) біледі.</p><p class="small mute">Әр хабарлама Claude лимитіңізден аздап жұмсайды. Карточкалар, сөздік және жаттығу лимит жұмсамайды.</p>
  ${sample?"":`<p class="fb no">Claude мұғалімі осы терезеде қолжетімсіз. Қосымшаны claude.ai-да (телефонда Claude қосымшасында) ашыңыз.</p>`}
  <div class="card chat" id="chatbox">${m.length?m.map((x,i)=>`<div class="msg ${x.r}">${x.r==="a"?`<span class="who">Мұғалім</span>`:""}<div class="bub" ${i===m.length-1&&x.live?'id="live"':""}>${esc(x.t)}</div></div>`).join(""):`<div class="empty"><p class="kz" style="font-size:22px">Сәлем! Не сұрағыңыз келеді?</p><p class="mute">Төмендегі батырмалардан бастауға болады.</p></div>`}</div>
  ${(S.chat||[]).some(x=>x.r==="a"&&!x.live)?`<div class="row" style="margin-top:12px"><button class="btn" data-a="chatwords">Осы сабақтағы жаңа сөздерді сөздікке қосу</button><span class="small mute" id="cwmsg"></span></div>`:""}
  <div class="chips">${QUICK.map(([t,p])=>`<button class="chip" data-a="quick" data-p="${esc(p)}">${t}</button>`).join("")}</div>
  <form id="chatf" class="row" style="align-items:flex-end"><textarea id="chatq" placeholder="Сұрағыңызды жазыңыз…" style="flex:1;min-height:56px" ${sample?"":"disabled"}></textarea><button class="btn red" style="min-height:56px" ${sample&&!chatBusy?"":"disabled"}>Жіберу</button></form>`}
 async function sendChat(q){if(chatBusy||!sample)return;chatBusy=true;S.chat=(S.chat||[]).concat({r:"u",t:q});
- const hist=S.chat.slice(-20);while(hist.length&&hist[0].r!=="u")hist.shift();
- const sys=`You are the main English teacher (grammar, speaking, reading, everything) inside a vocabulary app for a Kazakh-speaking adult at CEFR level ${S.level}. Reply in Kazakh (Cyrillic) unless the learner asks to practise in English. Keep answers short and clear (under 180 words), give English examples with Kazakh translations, and gently correct any English mistakes the learner makes. Plain text, no markdown symbols.\n\n`;
+ const hist=S.chat.slice(-6);while(hist.length&&hist[0].r!=="u")hist.shift();
+ const sys=`You are the main English teacher (grammar, speaking, reading, everything) inside a vocabulary app for a Kazakh-speaking adult at CEFR level ${S.level}. Reply in Kazakh (Cyrillic) unless the learner asks to practise in English. Keep answers short and clear (under 120 words), give English examples with Kazakh translations, and gently correct any English mistakes the learner makes. Plain text, no markdown symbols.\n\n`;
  const msgs=hist.map((x,i)=>({role:x.r==="u"?"user":"assistant",content:(i===0?sys:"")+x.t}));
  S.chat.push({r:"a",t:"…",live:1});render();scrollChat();
- let out="";try{const r=await sample(msgs,{modelTier:"default",cache:false,onText:({text})=>{out=text;const el=$("#live");if(el){el.textContent=text;scrollChat()}}});out=(r&&r.text)||out}
+ let out="";try{const r=await sample(msgs,{modelTier:"quick",cache:false,onText:({text})=>{out=text;const el=$("#live");if(el){el.textContent=text;scrollChat()}}});out=(r&&r.text)||out}
  catch(e){out=out||"Қазір жауап бере алмадым, сәлден соң қайталап көріңіз.";if(e&&e.code==="not_granted")sample=null}
  H().ch=1;const last=S.chat[S.chat.length-1];last.t=out;delete last.live;S.chat=S.chat.slice(-40);chatBusy=false;touch();save();if(view==="chat"){render();scrollChat()}}
 async function chatWords(){const el=$("#cwmsg");if(!sample){el.textContent="Claude қолжетімсіз.";return}el.textContent="Claude сөздерді іріктеп жатыр…";
