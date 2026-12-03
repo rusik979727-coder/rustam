@@ -116,6 +116,7 @@ label{font-weight:700;display:block;margin:14px 0 6px}
 .pic.sm{width:120px;font-size:62px;border-radius:26px}
 .mini{font-family:"Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif;width:44px;height:44px;flex:none;border-radius:12px;display:grid;place-items:center;font-size:24px;letter-spacing:-.1em;background:light-dark(hsl(var(--h) 85% 90%),hsl(var(--h) 40% 26%))}
 .wcell{display:flex;gap:10px;align-items:center}.mn{text-align:left;max-width:460px;background:var(--blue2);border-radius:12px;padding:10px 14px}.mn:empty{display:none}
+.toast{position:fixed;left:50%;bottom:84px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:14px;max-width:min(92vw,460px);font-size:15px;opacity:0;pointer-events:none;transition:.25s;z-index:30}.toast.on{opacity:1;transform:translate(-50%,0)}
 .hide{display:none!important}
 @media(max-width:860px){.g16>div:last-child{order:-1}.grid{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){
@@ -210,9 +211,19 @@ function vScore(v){let s=0;const n=v.name;if(/en[-_]US/i.test(v.lang))s+=3;else 
  if(/compact|novelty|whisper|bells|bad news|boing|bubbles|cellos|zarvox|trinoids|jester|organ|superstar|wobble|albert|fred|junior|ralph|kathy|bahh|hysterical|grandma|grandpa|rocko|eddy|flo|reed|sandy|shelley/i.test(n))s-=20;return s}
 function bestVoice(){if(!voices.length)loadV();if(S.voice){const v=voices.find(v=>v.name===S.voice);if(v)return v}
  return voices.slice().sort((a,b)=>vScore(b)-vScore(a))[0]||null}
+let ttsP=null,useCv=false;
+function toast(t){let el=$("#toast");if(!el){el=document.createElement("div");el.id="toast";el.className="toast";el.setAttribute("role","status");document.body.appendChild(el)}el.textContent=t;el.classList.add("on");clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove("on"),4500)}
+async function claudeSay(text,rate){ttsP=ttsP||use("tts");const t=await ttsP;
+ if(!t){toast("Дыбыс ойнатылмады. Телефонның дыбысы қосулы ма (беткі қосқыш, дыбыс деңгейі)? Баптаулардан ағылшын дауысын жүктеп көріңіз.");return}
+ try{await t.speak(text,{language:"en",rate:Math.max(.7,rate)})}catch(e){if(e&&e.code==="not_granted"){ttsP=Promise.resolve(null);toast("Claude дауысы өшірулі. Телефонның ағылшын дауысын баптаулардан жүктеңіз.")}else if(e&&e.code==="rate_limited")toast("Сәл күтіп, қайта басыңыз.")}}
 async function say(text,slow){const rate=slow?0.6:S.rate;
- if(!("speechSynthesis" in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text),v=bestVoice();
- if(v){u.voice=v;u.lang=v.lang}else u.lang="en-US";u.rate=rate;speechSynthesis.speak(u)}
+ if(useCv||!("speechSynthesis" in window)){claudeSay(text,rate);return}
+ try{const ss=speechSynthesis;if(ss.speaking||ss.pending)ss.cancel();ss.resume();
+  const u=new SpeechSynthesisUtterance(text),v=bestVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang="en-US";u.rate=rate;u.volume=1;
+  let ok=false;u.onstart=()=>{ok=true};u.onerror=e=>{if(!ok&&e.error!=="interrupted"&&e.error!=="canceled"){useCv=true;claudeSay(text,rate)}};
+  setTimeout(()=>ss.speak(u),40);
+  setTimeout(()=>{if(!ok&&!useCv){ss.cancel();useCv=true;claudeSay(text,rate)}},1800)}
+ catch(e){useCv=true;claudeSay(text,rate)}}
 const SPK='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
 const slowBtn=t=>`<button class="say slow" data-a="say" data-slow="1" data-t="${esc(t)}" aria-label="Баяу тыңдау" title="Баяу">0.6×</button>`;
 const sayBtn=(t,big)=>`<button class="say${big?" big":""}" data-a="say" data-t="${esc(t)}" aria-label="Тыңдау">${SPK}</button>`;
