@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ағылшынша дәптер</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;600;700&family=Noto+Color+Emoji&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: friendly, patient teacher; calm, encouraging, never childish.
    IDEA: a school exercise book (дәптер) with a teacher's red pen: ruled paper, margin line, flashcards.
@@ -110,6 +110,11 @@ label{font-weight:700;display:block;margin:14px 0 6px}
 .bub{white-space:pre-wrap;padding:12px 16px;border-radius:16px;line-height:1.55;overflow-wrap:anywhere}
 .msg.u .bub{background:var(--blue);color:light-dark(#fff,#0e1424);border-bottom-right-radius:4px}.msg.a .bub{background:var(--blue2);border-bottom-left-radius:4px}
 .who{font-size:13px;color:var(--mute);margin:0 0 4px 6px}.empty{margin:auto;text-align:center}
+.pic{font-family:"Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif;font-size:clamp(70px,13vw,112px);line-height:1;display:grid;place-items:center;width:clamp(150px,30vw,210px);aspect-ratio:1;border-radius:32px;background:radial-gradient(circle at 30% 25%,light-dark(hsl(var(--h) 90% 94%),hsl(var(--h) 45% 34%)),light-dark(hsl(var(--h) 75% 80%),hsl(var(--h) 40% 20%)));box-shadow:0 10px 24px -12px hsl(var(--h) 60% 30% / .5),inset 0 -6px 0 hsl(var(--h) 50% 40% / .15);letter-spacing:-.1em}
+.pic,.mini{overflow:hidden;white-space:nowrap}.pic.two{font-size:clamp(46px,8vw,72px)}.mini.two{font-size:15px}.pic.sm.two{font-size:40px}
+.pic.sm{width:120px;font-size:62px;border-radius:26px}
+.mini{font-family:"Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif;width:44px;height:44px;flex:none;border-radius:12px;display:grid;place-items:center;font-size:24px;letter-spacing:-.1em;background:light-dark(hsl(var(--h) 85% 90%),hsl(var(--h) 40% 26%))}
+.wcell{display:flex;gap:10px;align-items:center}.mn{text-align:left;max-width:460px;background:var(--blue2);border-radius:12px;padding:10px 14px}.mn:empty{display:none}
 .hide{display:none!important}
 @media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){
@@ -198,10 +203,15 @@ const GR=[
 {id:"mixed",l:"C1",t:"Аралас шартты сөйлемдер",x:"Өткендегі шарт — қазіргі нәтиже: <b>If + had V3, would + V1</b>. Немесе қазіргі шарт — өткендегі нәтиже.",f:"If I had taken the job, I would be rich now",ex:[["If I had learned English earlier, I would have a better job now.","Ағылшынды ертерек үйренгенімде, қазір жақсырақ жұмысым болар еді."]],q:[["If I had saved money, I ___ a car now.","would have",["would have","will have","had"]]]}
 ];
 const IV=[0,1,2,4,7,15,30];
+const EM={};for(const x of "hello:👋|goodbye:🚪👋|please:🙏|thank you:🤗|yes:✅|no:❌|sorry:😔|man:👨|woman:👩|child:🧒|boy:👦|girl:👧|friend:🧑‍🤝‍🧑|family:👨‍👩‍👧‍👦|mother:👩‍🍼|father:👨‍👧|brother:👦👨|sister:👧👩|son:👨‍👦|daughter:👩‍👧|name:📛|house:🏠|room:🛋️|door:🚪|window:🪟|table:🍽️|chair:🪑|bed:🛏️|kitchen:🍳|city:🏙️|street:🛣️|school:🏫|work:💼|car:🚗|bus:🚌|book:📖|pen:🖊️|phone:📱|money:💵|water:💧|tea:🍵|coffee:☕|bread:🍞|milk:🥛|meat:🥩|apple:🍎|food:🍲|breakfast:🥞|dinner:🍝|day:🌤️|night:🌙|morning:🌅|evening:🌇|week:📅|month:🗓️|year:🎆|today:👉📅|tomorrow:📅➡️|yesterday:⬅️📅|time:⏰|one:1️⃣|two:2️⃣|three:3️⃣|four:4️⃣|five:5️⃣|six:6️⃣|seven:7️⃣|eight:8️⃣|nine:9️⃣|ten:🔟|red:🔴|blue:🔵|green:🟢|white:⚪|black:⚫|big:🐘|small:🐭|good:👍|bad:👎|new:✨|old:👴|hot:🔥|cold:🥶|happy:😄|beautiful:🌸|be:🧍|have:🤲|go:🚶|come:🏃‍♂️|eat:🍔|drink:🥤|sleep:😴|see:👁️|look:🔭|say:🗣️|speak:💬|read:👓|write:✍️|like:🥰|love:❤️|want:🙋|know:🧠|live:🏡|buy:🛒|open:🔓|close:🔒|sit:💺|stand:🧍‍♂️|walk:🚶‍♀️|run:🏃|play:⚽|here:📍|there:👉|where:🗺️|what:❓|who:👤|when:🕐|why:🤷|how:❔|and:➕|but:🫤|very:💯|dog:🐶|cat:🐱|sun:☀️|rain:🌧️|hand:✋|head:🙂|eye:👀|airport:🛫|ticket:🎫|passport:🛂|luggage:🧳|flight:✈️|hotel:🏨|reservation:📞|key:🔑|map:🗺️|station:🚉|train:🚆|plane:🛩️|trip:🧭|holiday:🏖️|beach:🏝️|mountain:⛰️|river:🏞️|weather:🌦️|restaurant:🍴|menu:📜|bill:🧾|waiter:🤵|shop:🏪|price:🏷️|cheap:🪙|expensive:💎|clothes:👕|shoes:👟|size:📏|doctor:👨‍⚕️|hospital:🏥|pharmacy:💊|medicine:💉|ill:🤒|job:👷|office:🏢|boss:🧑‍💼|meeting:👥|student:🧑‍🎓|teacher:🧑‍🏫|lesson:📝|question:🙋‍♂️|answer:🗨️|easy:😌|difficult:🥵|important:⚠️|interesting:🤩|boring:🥱|tired:😩|hungry:🤤|angry:😠|busy:🤹|ready:🚀|early:🐓|late:🐢|always:♾️|usually:🔁|sometimes:⛅|never:🚫|often:🔄|already:✔️|still:🕰️|again:🔂|begin:🚦|finish:🏁|help:🆘|ask:🙋‍♀️|find:🔎|lose:🫥|give:🎁|take:✊|bring:📦|send:📤|pay:💳|travel:🌍|visit:🛎️|wait:⏳|understand:💡|remember:📌|forget:🤦|learn:📘|teach:👩‍🏫|think:🤔|feel:💓|try:🎯|change:🔃|enjoy:🥳|experience:🎒|opportunity:🍀|decision:🔀|advice:🦉|environment:🌳|society:🏘️|government:🏛️|education:🎓|knowledge:📚|skill:🛠️|goal:🥅|success:🏆|failure:💥|health:❤️‍🩹|relationship:💞|reason:🧩|result:📊|example:🧪|information:ℹ️|available:📶|necessary:🧯|possible:🌈|probably:🤞|especially:⭐|although:🤨|however:↔️|therefore:➡️|instead:🔄|improve:📈|achieve:🎖️|avoid:⛔|compare:🍏🍊|describe:🖼️|explain:👨‍🏫|prefer:🥇|suggest:💭|agree:👌|disagree:🙅|manage:🎛️|afford:💰|complain:😤|depend on:🪢|get used to:🧘|look forward to:🎉|give up:🏳️|find out:🕵️|take care of:🤱|run out of:🪫|carry on:▶️|significant:❗|reliable:🛡️|obvious:👁️‍🗨️|sufficient:🥣|consequence:🎳|approach:🛤️|issue:🐞|evidence:👣|attitude:😎|challenge:🧗|benefit:💹|feature:🔖|awareness:🔦|requirement:📋|responsibility:🏋️|assume:🧐|emphasize:🖍️|acknowledge:🙇|maintain:🔧|determine:📐|encourage:👏|implement:⚙️|overcome:🦸|persuade:🎤|negotiate:🤝|nevertheless:💪|moreover:➕➕|whereas:⚖️|despite:☔|unless:🚧|furthermore:⏩|eventually:🏁|gradually:🐌|apparently:👀|deliberately:🎯|inevitable:⛈️|crucial:🗝️|ambiguous:🌓|thorough:🧹|vague:🌫️|nuance:🎨|scrutiny:🔬|ubiquitous:🌐|meticulous:🪡|pragmatic:🧰|resilient:🌱|compelling:🧲|inherent:🧬|mitigate:🩹|undermine:⛏️|exacerbate:🌋|advocate:📢|elaborate:🧶|discrepancy:🧮|feasible:🛠|profound:🌊|arbitrary:🎲|coherent:🔗|notwithstanding:🧱|albeit:🤏|hence:🔜|thereby:↪️|to some extent:🌗|on the other hand:🫴|bear in mind:🗒️".split("|")){const i=x.indexOf(":");EM[x.slice(0,i)]=x.slice(i+1)}
+const hue=t=>{let h=0;for(const c of t)h=(h*31+c.codePointAt(0))%360;return h};
+const nG=t=>{try{return[...new Intl.Segmenter().segment(t)].length}catch(e){return t.length>2?2:1}};
+const pic=w=>w.p||EM[w.en.toLowerCase()]||"";
+const picEl=(w,sm)=>{const p=pic(w);return p?`<div class="pic${sm?" sm":""}${nG(p)>1?" two":""}" style="--h:${hue(w.en)}" aria-hidden="true">${esc(p)}</div>`:""};
 
 /* ---------- STATE ---------- */
 const LSK="eng-daptar-v1";
-const DEF={v:1,level:"A1",xp:0,streak:0,lastN:0,newPerDay:10,rate:0.9,dir:"en",cards:{},custom:[],rules:{},hist:{},task:null,test:null,chat:[],updatedAt:0};
+const DEF={v:1,level:"A1",xp:0,streak:0,lastN:0,newPerDay:10,rate:0.9,dir:"en",cards:{},custom:[],rules:{},hist:{},task:null,test:null,chat:[],mn:{},updatedAt:0};
 let S=JSON.parse(JSON.stringify(DEF));
 try{const r=localStorage.getItem(LSK);if(r)S=Object.assign({},DEF,JSON.parse(r))}catch(e){}
 const $=s=>document.querySelector(s);
@@ -267,8 +277,9 @@ function vCards(){
  <div class="row small mute" style="margin:14px 0 8px;justify-content:space-between"><span>${sess.i+1} / ${total}</span><span>${c?"Қайталау":"Жаңа сөз"} · <span class="lv">${w.l}</span></span></div>
  <div class="prog"><i style="width:${sess.i/total*100}%"></i></div>
  <div class="card ruled" style="margin-top:14px"><div class="flash" data-a="flip">
+ ${picEl(w)}
  ${front||sess.flip?`<div class="row" style="justify-content:center"><div class="word">${esc(w.en)}</div>${sayBtn(w.en,1)}</div>`:`<div class="kz">${esc(w.kz)}</div>`}
- ${sess.flip?`<div class="back"><div class="tr">[${esc(w.tr)}]</div><div class="kz" style="margin-top:8px">${esc(w.kz)}</div></div>`:`<p class="mute">Ойлап көріңіз, сосын басыңыз — жауабы ашылады</p>`}
+ ${sess.flip?`<div class="back"><div class="tr">[${esc(w.tr)}]</div><div class="kz" style="margin-top:8px">${esc(w.kz)}</div>${(S.mn||{})[key(w)]?`<div class="answer small mn">${esc(S.mn[key(w)])}</div>`:sample?`<button class="btn ghost" style="margin-top:12px" data-a="mn">Есте сақтау тәсілі</button><div class="answer small mn" id="mnA"></div>`:""}</div>`:`<p class="mute">Ойлап көріңіз, сосын басыңыз — жауабы ашылады</p>`}
  </div></div>
  ${sess.flip?`<div class="grades"><button class="btn g0" data-a="g" data-g="0">Білмедім<small>қайта көрсету</small></button><button class="btn g1" data-a="g" data-g="1">Қиын<small>ертең</small></button><button class="btn g2" data-a="g" data-g="2">Білдім<small>${IV[Math.min(6,(c?c.b:0)+1)]} күннен соң</small></button></div>`:`<div class="grades" style="grid-template-columns:1fr"><button class="btn" data-a="flip">Жауабын көрсету</button></div>`}
  <p class="small mute" style="margin-top:14px">Әр сөз «Білдім» басқан сайын сирек қайталанады: 1, 2, 4, 7, 15, 30 күн. Осылай ұзақ есте қалады.</p>`}
@@ -288,7 +299,7 @@ function vToday(){const st=stats(),h=H(),due=dueCount(),fl=freshLeft(),nr=nextRu
  <div class="grid">
  <div>
   <div class="card ruled"><div class="flash" style="cursor:default;min-height:300px">
-   <span class="small mute">Бүгінгі сөз · <span class="lv">${w.l}</span></span>
+   <span class="small mute">Бүгінгі сөз · <span class="lv">${w.l}</span></span>${picEl(w,1)}
    <div class="row" style="justify-content:center"><div class="word">${esc(w.en)}</div>${sayBtn(w.en,1)}</div>
    <div class="tr">[${esc(w.tr)}]</div><div class="kz">${esc(w.kz)}</div>
   </div></div>
@@ -363,16 +374,16 @@ function vDict(){return `<h2>Сөздік</h2><p class="mute">${allWords().lengt
  <div class="grid g16">
  <div class="card"><div class="list" id="dlist">${dRows()}</div></div>
  <div>
- <div class="card"><h3>Сөз қосу</h3><form id="addf"><label for="aen">Ағылшынша</label><input type="text" id="aen" required autocomplete="off"><label for="akz">Қазақша</label><input type="text" id="akz" required autocomplete="off"><label for="atr">Айтылуы (міндетті емес)</label><input type="text" id="atr" autocomplete="off"><button class="btn" style="margin-top:14px">Карточкаға қосу</button></form></div>
+ <div class="card"><h3>Сөз қосу</h3><form id="addf"><label for="aen">Ағылшынша</label><input type="text" id="aen" required autocomplete="off"><label for="akz">Қазақша</label><input type="text" id="akz" required autocomplete="off"><label for="atr">Айтылуы (міндетті емес)</label><input type="text" id="atr" autocomplete="off"><label for="apic">Сурет-эмодзи (міндетті емес)</label><input type="text" id="apic" autocomplete="off" placeholder="мысалы 🚗"><button class="btn" style="margin-top:14px">Карточкаға қосу</button></form></div>
  <div class="card" style="margin-top:18px"><h3>Claude-дан жаңа сөздер</h3><p class="small mute">Тақырып жазыңыз — Claude ${S.level} деңгейіне сай 10 жаңа сөз әкеледі.</p>
  ${sample?`<form id="genf"><input type="text" id="gtopic" placeholder="Мысалы: қонақүй, жұмыс, спорт" autocomplete="off"><button class="btn red" style="margin-top:10px">10 сөз алу</button></form><p class="small mute" id="gmsg"></p>`:`<p class="mute">Claude қолжетімсіз.</p>`}</div>
  </div></div>`}
 function dRows(){const q=dq.toLowerCase();const list=allWords().filter(w=>(dl==="all"||(dl==="my"?w.c:w.l===dl))&&(!q||w.en.toLowerCase().includes(q)||w.kz.toLowerCase().includes(q)));
  if(!list.length)return `<p class="mute">Ештеңе табылмады.</p>`;
- return list.map(w=>{const c=S.cards[key(w)],s=c?(c.b>=3?2:1):0;return `<div class="wrow">${sayBtn(w.en)}<div><b>${esc(w.en)}</b> <span class="lv">${esc(w.l)}</span><div class="small mute">[${esc(w.tr||"")}]</div></div><div class="kzc">${esc(w.kz)}</div><span class="dot s${s}" title="${["Жаңа","Үйренуде","Жатталды"][s]}"></span></div>`}).join("")}
+ return list.map(w=>{const c=S.cards[key(w)],s=c?(c.b>=3?2:1):0;return `<div class="wrow">${sayBtn(w.en)}<div class="wcell"><span class="mini${nG(pic(w))>1?" two":""}" style="--h:${hue(w.en)}" aria-hidden="true">${esc(pic(w))}</span><div><b>${esc(w.en)}</b> <span class="lv">${esc(w.l)}</span><div class="small mute">[${esc(w.tr||"")}]</div></div></div><div class="kzc">${esc(w.kz)}</div><span class="dot s${s}" title="${["Жаңа","Үйренуде","Жатталды"][s]}"></span></div>`}).join("")}
 async function genWords(topic){const m=$("#gmsg");m.textContent="Claude сөздер іздеп жатыр…";
- try{const have=new Set(allWords().map(key));const r=await sample.json(`Give 10 useful English words or short phrases for a Kazakh-speaking learner at CEFR level ${S.level}${topic?` on the topic "${topic}"`:""}. Avoid very basic words below the level. Return ONLY JSON {"words":[{"en":string,"tr":string (approximate pronunciation written in Kazakh Cyrillic letters),"kz":string (Kazakh translation)}]}.`,{modelTier:"quick"});
-  const ws=(r&&Array.isArray(r.words)?r.words:[]).filter(w=>w&&w.en&&w.kz&&!have.has(String(w.en).toLowerCase())).map(w=>({en:String(w.en).slice(0,60),tr:String(w.tr||"").slice(0,60),kz:String(w.kz).slice(0,80),l:S.level}));
+ try{const have=new Set(allWords().map(key));const r=await sample.json(`Give 10 useful English words or short phrases for a Kazakh-speaking learner at CEFR level ${S.level}${topic?` on the topic "${topic}"`:""}. Avoid very basic words below the level. Return ONLY JSON {"words":[{"en":string,"tr":string (approximate pronunciation written in Kazakh Cyrillic letters),"kz":string (Kazakh translation),"pic":string (1-2 emoji that picture the meaning, as memorable as possible)}]}.`,{modelTier:"quick"});
+  const ws=(r&&Array.isArray(r.words)?r.words:[]).filter(w=>w&&w.en&&w.kz&&!have.has(String(w.en).toLowerCase())).map(w=>({en:String(w.en).slice(0,60),tr:String(w.tr||"").slice(0,60),kz:String(w.kz).slice(0,80),p:String(w.pic||"").slice(0,16),l:S.level}));
   S.custom=(S.custom||[]).concat(ws);save();dl="my";render();setTimeout(()=>{const g=$("#gmsg");if(g)g.textContent=ws.length+" жаңа сөз қосылды — олар карточкаларда шығады."},0)}
  catch(e){m.textContent="Қазір мүмкін болмады, сәлден соң қайталаңыз."}}
 
@@ -453,6 +464,8 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b
  if(a==="say"){say(b.dataset.t);return}
  if(a==="flip"){if(!sess.flip){sess.flip=true;render();const w=sess.q[sess.i];if(S.dir==="kz")say(w.en)}return}
  if(a==="g"){grade(+b.dataset.g);return}
+ if(a==="mn"){const w=sess.q[sess.i],k=key(w),el=$("#mnA");b.remove();el.textContent="Claude ойлап жатыр…";
+  sample(`Help a Kazakh-speaking learner memorise the English word "${w.en}" (meaning: ${w.kz}). In Kazakh (Cyrillic), under 70 words, plain text: 1) a vivid, funny memory hook linking the SOUND of the English word to a Kazakh word or image, 2) one short English example sentence with Kazakh translation.`,{modelTier:"quick",onText:({text})=>{el.textContent=text}}).then(r=>{const t=(r&&r.text)||el.textContent;S.mn=S.mn||{};S.mn[k]=t.slice(0,600);const ks=Object.keys(S.mn);if(ks.length>200)delete S.mn[ks[0]];save()}).catch(()=>{el.textContent="Қазір мүмкін болмады."});return}
  if(a==="more"){S.newPerDay;const h=H();h.n=Math.max(0,(h.n||0)-5);sess=null;save();render();return}
  if(a==="dir"){S.dir=b.dataset.d;sess&&(sess.flip=false);save();render();return}
  if(a==="newtask"){newTask();return}
@@ -482,7 +495,7 @@ document.addEventListener("change",e=>{const t=e.target;
  if(t.classList.contains("tin")&&S.task){S.task.ans[t.dataset.i]=t.value;save()}});
 document.addEventListener("input",e=>{if(e.target.id==="dq"){dq=e.target.value;$("#dlist").innerHTML=dRows()}});
 document.addEventListener("submit",e=>{e.preventDefault();const f=e.target;
- if(f.id==="addf"){const en=$("#aen").value.trim(),kz=$("#akz").value.trim();if(!en||!kz)return;if(!allWords().some(w=>key(w)===en.toLowerCase())){S.custom=(S.custom||[]).concat({en,kz,tr:$("#atr").value.trim(),l:S.level});save()}dl="my";render()}
+ if(f.id==="addf"){const en=$("#aen").value.trim(),kz=$("#akz").value.trim();if(!en||!kz)return;if(!allWords().some(w=>key(w)===en.toLowerCase())){S.custom=(S.custom||[]).concat({en,kz,tr:$("#atr").value.trim(),p:$("#apic").value.trim().slice(0,16),l:S.level});save()}dl="my";render()}
  if(f.id==="genf")genWords($("#gtopic").value.trim());
  if(f.id==="chatf"){const el=$("#chatq"),q=el.value.trim();if(q){el.value="";sendChat(q)}}
 });
