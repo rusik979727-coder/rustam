@@ -117,7 +117,7 @@ label{font-weight:700;display:block;margin:14px 0 6px}
 .mini{font-family:"Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif;width:44px;height:44px;flex:none;border-radius:12px;display:grid;place-items:center;font-size:24px;letter-spacing:-.1em;background:light-dark(hsl(var(--h) 85% 90%),hsl(var(--h) 40% 26%))}
 .wcell{display:flex;gap:10px;align-items:center}.mn{text-align:left;max-width:460px;background:var(--blue2);border-radius:12px;padding:10px 14px}.mn:empty{display:none}
 .hide{display:none!important}
-@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:860px){.g16>div:last-child{order:-1}.grid{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){
  nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:10;border-top:1px solid var(--line);border-bottom:0;padding:0;justify-content:space-around;gap:0}
  .tabs a{flex-direction:column;gap:2px;padding:8px 4px 10px;font-size:12px;border-bottom:0;border-top:3px solid transparent;flex:1;align-items:center}
@@ -182,12 +182,12 @@ const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(M
 const lvi=l=>LV.indexOf(l);
 const H=()=>{const t=today();S.hist[t]=S.hist[t]||{c:0,n:0,t:null};return S.hist[t]};
 const allWords=()=>WORDS.concat((S.custom||[]).map(w=>Object.assign({c:1},w)));
-const deck=()=>allWords().filter(w=>lvi(w.l)<=lvi(S.level));
+const deck=()=>allWords().filter(w=>w.c||lvi(w.l)<=lvi(S.level));
 function touch(){const n=dayN();if(S.lastN!==n){S.streak=S.lastN===n-1?S.streak+1:1;S.lastN=n}}
 
 /* ---------- CAPABILITIES ---------- */
 const use=n=>(window.claude&&window.claude.use)?window.claude.use(n).catch(()=>null):Promise.resolve(null);
-let ref=null,writing=false,dirty=false,saveT=0;
+let sample=null,ref=null,writing=false,dirty=false,saveT=0;
 function setSync(t){$("#sync").textContent=t}
 function save(){S.updatedAt=Date.now();try{localStorage.setItem(LSK,JSON.stringify(S))}catch(e){}hdr();clearTimeout(saveT);saveT=setTimeout(push,1200)}
 async function push(){if(!ref)return;if(writing){dirty=true;return}writing=true;setSync("Сақталуда…");
@@ -195,14 +195,24 @@ async function push(){if(!ref)return;if(writing){dirty=true;return}writing=true;
  writing=false;if(dirty){dirty=false;push()}}
 async function pull(){if(!ref)return;try{const s=await ref.get();if(s.exists){const r=s.data();if((r.updatedAt||0)>(S.updatedAt||0)){S=Object.assign({},DEF,JSON.parse(JSON.stringify(r)));try{localStorage.setItem(LSK,JSON.stringify(S))}catch(e){}sess=null;render()}else if((S.updatedAt||0)>(r.updatedAt||0))push()}else push();setSync("Барлық құрылғыда сақталды")}catch(e){setSync("Тек осы құрылғыда")}}
 (async()=>{const tm=setTimeout(()=>{if(!ref)setSync("Тек осы құрылғыда")},10000);
+ use("sample").then(x=>{sample=x;if(view==="dict")render()});
  const[db,user]=await Promise.all([use("db"),use("user")]);
  if(!db||!user){clearTimeout(tm);setSync("Тек осы құрылғыда");return}
  const id=await user.id().catch(()=>null);if(!id){clearTimeout(tm);setSync("Тек осы құрылғыда");return}
  ref=db.doc("data/users/"+id+"/progress");await pull();clearTimeout(tm)})();
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")pull()});
 
+let voices=[];
+function loadV(){try{voices=speechSynthesis.getVoices().filter(v=>/^en([-_]|$)/i.test(v.lang))}catch(e){voices=[]}}
+if("speechSynthesis" in window){loadV();speechSynthesis.addEventListener?.("voiceschanged",loadV)}
+function vScore(v){let s=0;const n=v.name;if(/en[-_]US/i.test(v.lang))s+=3;else if(/en[-_]GB/i.test(v.lang))s+=2;
+ if(/natural|neural|online|enhanced|premium|google/i.test(n))s+=6;if(/samantha|ava|allison|aria|jenny|guy|daniel|karen|serena|zira/i.test(n))s+=3;
+ if(/compact|novelty|whisper|bells|bad news|boing|bubbles|cellos|zarvox|trinoids|jester|organ|superstar|wobble|albert|fred|junior|ralph|kathy|bahh|hysterical|grandma|grandpa|rocko|eddy|flo|reed|sandy|shelley/i.test(n))s-=20;return s}
+function bestVoice(){if(!voices.length)loadV();if(S.voice){const v=voices.find(v=>v.name===S.voice);if(v)return v}
+ return voices.slice().sort((a,b)=>vScore(b)-vScore(a))[0]||null}
 async function say(text,slow){const rate=slow?0.6:S.rate;
- if("speechSynthesis" in window){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang="en-US";u.rate=rate;speechSynthesis.speak(u)}}
+ if(!("speechSynthesis" in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text),v=bestVoice();
+ if(v){u.voice=v;u.lang=v.lang}else u.lang="en-US";u.rate=rate;speechSynthesis.speak(u)}
 const SPK='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
 const slowBtn=t=>`<button class="say slow" data-a="say" data-slow="1" data-t="${esc(t)}" aria-label="Баяу тыңдау" title="Баяу">0.6×</button>`;
 const sayBtn=(t,big)=>`<button class="say${big?" big":""}" data-a="say" data-t="${esc(t)}" aria-label="Тыңдау">${SPK}</button>`;
@@ -218,7 +228,7 @@ let sess=null;
 function dueCount(){const n=dayN();return deck().filter(w=>{const c=S.cards[key(w)];return c&&c.d<=n}).length}
 function freshLeft(){return Math.max(0,S.newPerDay-(H().n||0))}
 function build(){const n=dayN(),d=deck();const due=shuffle(d.filter(w=>{const c=S.cards[key(w)];return c&&c.d<=n}));
- const fresh=d.filter(w=>!S.cards[key(w)]).slice(0,freshLeft());sess={q:due.concat(fresh),i:0,flip:false,done:0}}
+ const nw=d.filter(w=>!S.cards[key(w)]),fresh=nw.filter(w=>w.c).concat(nw.filter(w=>!w.c)).slice(0,freshLeft());sess={q:due.concat(fresh),i:0,flip:false,done:0}}
 function grade(g){const w=sess.q[sess.i],k=key(w),n=dayN();let c=S.cards[k];const h=H();
  if(!c){c={b:0,d:n};h.n=(h.n||0)+1}
  if(g===0){c.b=0;c.d=n;sess.q.push(w)}else if(g===1){c.b=Math.max(1,c.b);c.d=n+1}else{c.b=Math.min(6,c.b+1);c.d=n+IV[c.b]}
@@ -318,11 +328,24 @@ function vDict(){return `<h2>Сөздік</h2><p class="mute">${allWords().lengt
  <div class="grid g16">
  <div class="card"><div class="list" id="dlist">${dRows()}</div></div>
  <div>
- <div class="card"><h3>Сөз қосу</h3><form id="addf"><label for="aen">Ағылшынша</label><input type="text" id="aen" required autocomplete="off"><label for="akz">Қазақша</label><input type="text" id="akz" required autocomplete="off"><label for="atr">Айтылуы (міндетті емес)</label><input type="text" id="atr" autocomplete="off"><label for="apic">Сурет-эмодзи (міндетті емес)</label><input type="text" id="apic" autocomplete="off" placeholder="мысалы 🚗"><button class="btn" style="margin-top:14px">Карточкаға қосу</button></form></div>
+ <div class="card" style="border:2px solid var(--red)"><h3>Claude сөз қосады</h3><p class="small mute">Қандай сөздерді жаттағыңыз келеді? Тақырып немесе сөздер тізімін жазыңыз. Claude оларды суретімен, айтылуымен және аудармасымен қосады. Бір сұрау лимитіңізден аздап жұмсайды.</p>
+ ${sample?`<form id="genf"><textarea id="gtopic" placeholder="Мысалы: саяхатқа 15 сөз&#10;немесе: жолбарыс, бақша, ұшақ" style="min-height:70px"></textarea><button class="btn red" style="margin-top:10px">Сөздерді қосу</button></form><p class="small" id="gmsg" aria-live="polite"></p>`:`<p class="small mute">Claude бұл терезеде қолжетімсіз. Қосымшаны claude.ai-да ашыңыз.</p>`}</div>
+ <div class="card" style="margin-top:18px"><h3>Өзім қосамын</h3><form id="addf"><label for="aen">Ағылшынша</label><input type="text" id="aen" required autocomplete="off"><label for="akz">Қазақша</label><input type="text" id="akz" required autocomplete="off"><label for="atr">Айтылуы (міндетті емес)</label><input type="text" id="atr" autocomplete="off"><label for="apic">Сурет-эмодзи (міндетті емес)</label><input type="text" id="apic" autocomplete="off" placeholder="мысалы 🚗"><button class="btn" style="margin-top:14px">Карточкаға қосу</button></form></div>
  </div></div>`}
 function dRows(){const q=dq.toLowerCase();const list=allWords().filter(w=>(dl==="all"||(dl==="my"?w.c:w.l===dl))&&(!q||w.en.toLowerCase().includes(q)||w.kz.toLowerCase().includes(q)));
  if(!list.length)return `<p class="mute">Ештеңе табылмады.</p>`;
  return list.map(w=>{const c=S.cards[key(w)],s=c?(c.b>=3?2:1):0;return `<div class="wrow">${sayBtn(w.en)}<div class="wcell"><span class="mini${nG(pic(w))>1?" two":""}" style="--h:${hue(w.en)}" aria-hidden="true">${esc(pic(w))}</span><div><b>${esc(w.en)}</b> <span class="lv">${esc(w.l)}</span><div class="small mute">[${esc(w.tr||"")}]</div></div></div><div class="kzc">${esc(w.kz)}</div><span class="dot s${s}" title="${["Жаңа","Үйренуде","Жатталды"][s]}"></span></div>`}).join("")}
+
+let genBusy=false;
+async function genWords(req){if(!req||genBusy||!sample)return;genBusy=true;const m=$("#gmsg");m.textContent="Claude сөздерді дайындап жатыр…";
+ const have=new Set(allWords().map(key));
+ try{const r=await sample.json(`A Kazakh-speaking adult (English level ${S.level}) wants to memorise English words. Their request (in Kazakh, Russian or English): "${req}".
+If they list specific words (in any language), give the English word for each. If they name a topic, choose the most useful words for that topic (the number they ask for, otherwise 10, max 30). Return ONLY JSON {"words":[{"en":string (English word or short phrase, lowercase unless a proper noun),"tr":string (approximate pronunciation written in Kazakh Cyrillic letters, like "хэллоу"),"kz":string (Kazakh translation),"pic":string (1-2 emoji that picture the meaning, as memorable as possible)}]}.`,{modelTier:"quick"});
+  const seen=new Set(),ws=(r&&Array.isArray(r.words)?r.words:[]).filter(w=>{if(!w||!w.en||!w.kz)return false;const k=String(w.en).toLowerCase().trim();if(have.has(k)||seen.has(k))return false;seen.add(k);return true}).slice(0,30)
+   .map(w=>({en:String(w.en).trim().slice(0,60),tr:String(w.tr||"").slice(0,60),kz:String(w.kz).slice(0,80),p:String(w.pic||"").slice(0,16),l:S.level}));
+  S.custom=(S.custom||[]).concat(ws);save();dl="my";genBusy=false;render();
+  const g=$("#gmsg");if(g)g.textContent=ws.length?ws.length+" сөз қосылды: "+ws.map(w=>w.en).join(", ")+". Олар карточкаларда бірінші шығады.":"Жаңа сөз табылмады — бұл сөздер сөздікте бар."}
+ catch(e){genBusy=false;if(e&&e.code==="not_granted")sample=null;const g=$("#gmsg");if(g)g.textContent=e&&e.code==="rate_limited"?"Лимит уақытша таусылды, кейінірек қайталаңыз.":"Қазір мүмкін болмады, сәлден соң қайталаңыз."}}
 
 /* ---------- SETTINGS ---------- */
 let rst=false;
@@ -330,6 +353,7 @@ function settings(){$("#modal").innerHTML=`<div class="modal" data-a="mclose"><d
  <label for="sLv">Деңгей</label><select id="sLv">${LV.map(l=>`<option value="${l}" ${l===S.level?"selected":""}>${l} · ${LVN[l]}</option>`).join("")}</select>
  <label for="sN">Күніне жаңа сөз</label><select id="sN">${[5,10,15,20,30].map(n=>`<option ${n===S.newPerDay?"selected":""}>${n}</option>`).join("")}</select>
  <label for="sR">Айту жылдамдығы</label><select id="sR">${[[0.7,"Баяу"],[0.9,"Орташа"],[1,"Қалыпты"]].map(([v,t])=>`<option value="${v}" ${v===S.rate?"selected":""}>${t}</option>`).join("")}</select>
+ <label for="sV">Дауыс</label>${(loadV(),voices.length)?`<div class="row"><select id="sV" style="flex:1"><option value="">Автоматты (ең жақсысы)</option>${voices.slice().sort((a,b)=>vScore(b)-vScore(a)).map(v=>`<option value="${esc(v.name)}" ${v.name===S.voice?"selected":""}>${esc(v.name)} · ${esc(v.lang)}</option>`).join("")}</select><button class="btn ghost" data-a="vtest">Тексеру</button></div><p class="small mute">Дауыс ұнамаса, тізімнен басқасын таңдап, «Тексеру» басыңыз.</p>`:`<p class="fb no">Құрылғыңызда ағылшын дауысы табылмады. iPhone: Баптаулар → Арнайы мүмкіндіктер → Айтылатын мазмұн → Дауыстар → English. Android: Баптаулар → Тіл → Мәтінді дауыстау → English жүктеу.</p>`}
  <p class="small mute" style="margin-top:16px">${esc($("#sync").textContent)}. Прогресс claude.ai аккаунтыңызда сақталады: телефон мен компьютерде бір аккаунтпен ашсаңыз, бәрі ортақ.</p>
  <button class="btn ghost" data-a="reset" style="margin-top:8px">${rst?"Растау: бәрін өшіру":"Прогресті нөлдеу"}</button></div></div>`}
 
@@ -348,6 +372,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b
  if(a==="check"){for(const el of document.querySelectorAll(".tin"))S.task.ans[el.dataset.i]=el.value;checkTask();return}
  if(a==="lvup"){S.level=LV[lvi(S.level)+1];sess=null;save();render();return}
  if(a==="dl"){dl=b.dataset.l;render();return}
+ if(a==="vtest"){say("Hello! How are you today?");return}
  if(a==="settings"){rst=false;settings();return}
  if(a==="mclose"){$("#modal").innerHTML="";return}
  if(a==="reset"){if(!rst){rst=true;settings();return}const keep={newPerDay:S.newPerDay,rate:S.rate};S=Object.assign(JSON.parse(JSON.stringify(DEF)),keep);sess=null;T=null;$("#modal").innerHTML="";save();render();return}
@@ -356,9 +381,11 @@ document.addEventListener("change",e=>{const t=e.target;
  if(t.id==="sLv"){S.level=t.value;sess=null;save();render()}
  if(t.id==="sN"){S.newPerDay=+t.value;sess=null;save();render()}
  if(t.id==="sR"){S.rate=+t.value;save()}
+ if(t.id==="sV"){S.voice=t.value;save();say("Hello! How are you today?")}
  if(t.classList.contains("tin")&&S.task){S.task.ans[t.dataset.i]=t.value;save()}});
 document.addEventListener("input",e=>{if(e.target.id==="dq"){dq=e.target.value;$("#dlist").innerHTML=dRows()}});
 document.addEventListener("submit",e=>{e.preventDefault();const f=e.target;
+ if(f.id==="genf")genWords($("#gtopic").value.trim());
  if(f.id==="addf"){const en=$("#aen").value.trim(),kz=$("#akz").value.trim();if(!en||!kz)return;if(!allWords().some(w=>key(w)===en.toLowerCase())){S.custom=(S.custom||[]).concat({en,kz,tr:$("#atr").value.trim(),p:$("#apic").value.trim().slice(0,16),l:S.level});save()}dl="my";render()}
 });
 document.addEventListener("keydown",e=>{if(view!=="cards"||!sess||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
