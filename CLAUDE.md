@@ -15,6 +15,7 @@
 - `data/raw/` — Рустамның бастапқы деректері (өзгертілмейді)
 - `brain/business.md` — шаруашылық, сүттің ерекшелігі, нарықтағы бағалар
 - `brain/audience.md` — аудитория мен оның ауыртпалықтары
+- `brain/account-audit.md` — @rustam_ruslanuly аудиті және түзету тізімі
 - `brain/goals.md` — мақсат пен KPI
 - `brain/brand.md` — дауыс, стиль, тыйымдар
 - `brain/content-pillars.md` — 6 рубрика, форматтар, «Бұқа күнделігі»
