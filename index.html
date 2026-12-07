@@ -61,6 +61,10 @@ td{border-bottom:1px solid var(--line);padding:9px 8px;vertical-align:top}
 td.n,th.n{text-align:end;white-space:nowrap;font-variant-numeric:tabular-nums}
 tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
 .debt{color:var(--acc);font-weight:600}.paid{color:var(--ok)}
+.seg{display:flex;flex-wrap:wrap;gap:4px;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:4px}
+.seg button{font:inherit;font-weight:500;border:0;background:none;color:var(--ink);border-radius:7px;padding:8px 14px;min-height:40px;cursor:pointer}
+.seg button[aria-selected=true]{background:var(--band);color:#fff}.seg span{opacity:.7}
+.pill{font-size:12px;border-radius:20px;padding:1px 8px;white-space:nowrap;background:var(--soft);border:1px solid var(--line)}.pill.t{background:var(--band);color:#fff;border-color:var(--band)}
 .tag{font-size:13px;background:var(--soft);border:1px solid var(--line);border-radius:20px;padding:1px 9px;white-space:nowrap}
 .bars{display:grid;gap:6px}
 .bars .b{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
@@ -161,14 +165,9 @@ tr.on td{background:var(--soft)}tr.on td:first-child{box-shadow:inset 3px 0 0 va
           <div class="row" style="grid-column:1/-1"><button class="btn">Пациентті қосу</button><span class="note">Сомасын бос қалдырсаңыз, төлем жазылмайды. Төлеген күні бос болса — келген күні жазылады.</span></div>
         </form>
       </div>
-      <div class="row" style="margin:22px 0 10px;justify-content:space-between">
-        <h2 style="margin:0">Пациенттер <span class="note" id="pCount"></span></h2>
-        <div class="row"><input id="pSearch" placeholder="Іздеу: аты, телефон" style="width:220px"><label class="row" style="color:var(--ink)"><input type="checkbox" id="pDebtOnly" style="width:20px;min-height:20px"> Қарыздылар</label></div>
-      </div>
-      <div class="scroll"><table class="stack"><thead><tr><th>Пациент</th><th>Келген күні</th><th>Соңғы төлем</th><th class="n">Емдеу бағасы</th><th class="n">Төленді</th><th class="n">Қарыз</th></tr></thead><tbody id="pT"></tbody></table></div>
     </div>
     <div>
-      <div class="card" id="pCard" style="position:sticky;top:12px">
+      <div class="card" id="pCard">
         <p class="empty" id="pNone">Тізімнен пациентті таңдаңыз — оның карточкасы, төлемдері және қарызы осында ашылады.</p>
         <div id="pBody" hidden>
           <div class="row" style="justify-content:space-between"><h2 id="cName" style="margin:0"></h2><button class="btn ghost" id="cClose" type="button">Жабу</button></div>
@@ -178,6 +177,7 @@ tr.on td{background:var(--soft)}tr.on td:first-child{box-shadow:inset 3px 0 0 va
             <label>Телефон<input name="phone" type="tel"></label>
             <label>Емдеу бағасы, ₸<input name="cost" type="number" min="0" step="1"></label>
             <label>Келген күні<input name="visit" type="date"></label>
+            <label>Емге кірген күні<input name="tstart" type="date"></label>
             <label style="grid-column:1/-1">Ескерту<input name="note"></label>
             <div class="row" style="grid-column:1/-1"><button class="btn ghost">Мәліметті сақтау</button><button class="btn warn" type="button" id="cDel">Пациентті жою</button></div>
           </form>
@@ -199,6 +199,13 @@ tr.on td{background:var(--soft)}tr.on td:first-child{box-shadow:inset 3px 0 0 va
         </div>
       </div>
     </div>
+  </div>
+  <div class="plist">
+      <div class="row" style="margin:28px 0 10px;justify-content:space-between">
+        <div class="seg" id="pSeg" role="tablist"><button type="button" data-s="treat" aria-selected="true">Емдегі пациенттер <span id="nTreat"></span></button><button type="button" data-s="consult" aria-selected="false">Тек кеңес <span id="nCons"></span></button><button type="button" data-s="all" aria-selected="false">Барлығы <span id="nAll"></span></button></div>
+        <div class="row"><input id="pSearch" placeholder="Іздеу: аты, телефон" style="width:220px"><label class="row" style="color:var(--ink)"><input type="checkbox" id="pDebtOnly" style="width:20px;min-height:20px"> Қарыздылар</label></div>
+      </div>
+      <div class="scroll"><table class="stack"><thead id="pHead"></thead><tbody id="pT"></tbody></table></div><p class="note" id="pSum"></p>
   </div>
 </section>
 
@@ -299,6 +306,9 @@ function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clea
 function save(){const j=JSON.stringify(S);let ok=false;try{ok=NATIVE?NATIVE.save(j):(localStorage.setItem(KEY,j),true)}catch(e){}if(!ok)toast('Сақтау мүмкін болмады!');render()}
 const vDate=p=>p.visitDate||(()=>{const ds=S.payments.filter(y=>y.patientId===p.id).map(y=>y.date).sort();return ds[0]||ymd(new Date(+p.createdAt||Date.now()))})();
 S.patients.forEach(p=>{if(!p.visitDate)p.visitDate=vDate(p)});
+const isTreat=p=>+p.treatmentCost>0||S.payments.some(y=>y.patientId===p.id&&y.kind==='treatment');
+const tStart=p=>p.treatmentStart||S.payments.filter(y=>y.patientId===p.id&&y.kind==='treatment').map(y=>y.date).sort()[0]||(+p.treatmentCost>0?vDate(p):'');
+let seg='treat';
 const pName=id=>(S.patients.find(p=>p.id===id)||{}).name||'';
 const parts=y=>Array.isArray(y.split)&&y.split.length?y.split:[{method:y.method,amount:y.amount}];
 function stat(p){const ys=S.payments.filter(y=>y.patientId===p.id),tr=ys.filter(y=>y.kind==='treatment').reduce((s,y)=>s+(+y.amount||0),0);
@@ -339,7 +349,8 @@ function render(){
   $('#days').innerHTML=list.map(k=>`<div class="dd" data-t="${fmtD(k)} · кіріс ${money(inD[k]||0)} · шығыс ${money(outD[k]||0)}"><i style="height:${((inD[k]||0)/mx*100).toFixed(1)}%"></i><i class="e" style="height:${((outD[k]||0)/mx*100).toFixed(1)}%"></i></div>`).join('');
   $('#axL').textContent=fmtD(list[0]);$('#axR').textContent=fmtD(list[list.length-1]);
   const np=new Set(Y.map(y=>y.patientId)).size,newP=S.patients.filter(p=>inR(vDate(p))).length;
-  $('#sumLine').textContent=`${Y.length} төлем, ${np} пациенттен; жаңа пациент: ${newP}. ${E.length} шығыс жазбасы.`;
+  const nc=S.patients.filter(p=>inR(vDate(p))).length,nt=S.patients.filter(p=>isTreat(p)&&inR(tStart(p))).length;
+  $('#sumLine').textContent=`${Y.length} төлем, ${np} пациенттен. Кезеңде келген пациент: ${nc}, емге кірген: ${nt}. ${E.length} шығыс жазбасы.`;
   bars($('#byKind'),Y.reduce((o,y)=>(o[KIND[y.kind]||y.kind]=(o[KIND[y.kind]||y.kind]||0)+(+y.amount||0),o),{}));
   const pin={},pout={};Y.forEach(y=>parts(y).forEach(x=>pin[x.method||'—']=(pin[x.method||'—']||0)+(+x.amount||0)));
   E.forEach(e=>pout[e.method||'—']=(pout[e.method||'—']||0)+(+e.amount||0));
@@ -350,10 +361,27 @@ function render(){
   $('#debtT').innerHTML=debts.length?debts.map(p=>{const s=st.get(p.id);return`<tr class="click" data-p="${esc(p.id)}"><td>${esc(p.name)}${p.phone?`<br><span class="note">${esc(p.phone)}</span>`:''}</td><td class="n">${money(p.treatmentCost)}</td><td class="n paid">${money(s.paidT)}</td><td class="n debt">${money(s.debt)}</td></tr>`}).join(''):'<tr><td colspan="4" class="empty">Қарыз жоқ</td></tr>';
   /* patients list */
   const q=$('#pSearch').value.trim().toLowerCase(),only=$('#pDebtOnly').checked;
-  const PL=S.patients.filter(p=>(!q||(p.name+' '+(p.phone||'')).toLowerCase().includes(q))&&(!only||st.get(p.id).debt>0))
+  const T=S.patients.filter(isTreat),C=S.patients.filter(p=>!isTreat(p));
+  $('#nTreat').textContent=T.length;$('#nCons').textContent=C.length;$('#nAll').textContent=S.patients.length;
+  $$('#pSeg button').forEach(b=>b.setAttribute('aria-selected',b.dataset.s===seg));
+  const base=seg==='treat'?T:seg==='consult'?C:S.patients;
+  const PL=base.filter(p=>(!q||(p.name+' '+(p.phone||'')).toLowerCase().includes(q))&&(!only||st.get(p.id).debt>0))
     .sort((x,y)=>{const k=p=>[vDate(p),st.get(p.id).last||''].sort().pop();return k(y).localeCompare(k(x))||(+y.createdAt||0)-(+x.createdAt||0)});
-  $('#pCount').textContent=`(${PL.length})`;
-  $('#pT').innerHTML=PL.length?PL.map(p=>{const s=st.get(p.id);return`<tr class="click${p.id===sel?' on':''}" data-p="${esc(p.id)}"><td>${esc(p.name)}${p.phone?`<br><span class="note">${esc(p.phone)}</span>`:''}</td><td>${fmtD(vDate(p))}</td><td>${fmtD(s.last)}</td><td class="n">${+p.treatmentCost?money(p.treatmentCost):''}</td><td class="n paid">${money(s.paidAll)}</td><td class="n ${s.debt>0?'debt':''}">${s.debt>0?money(s.debt):s.debt<0?'артық '+money(-s.debt):''}</td></tr>`}).join(''):'<tr><td colspan="6" class="empty">Пациент жоқ. Жоғарыдағы формадан қосыңыз.</td></tr>';
+  const nm=p=>`<td>${esc(p.name)}${p.phone?`<br><span class="note">${esc(p.phone)}</span>`:''}</td>`,tr=p=>`<tr class="click${p.id===sel?' on':''}" data-p="${esc(p.id)}">`;
+  const dbt=s=>`<td class="n ${s.debt>0?'debt':''}">${s.debt>0?money(s.debt):s.debt<0?'артық '+money(-s.debt):''}</td>`;
+  const cons=s=>s.ys.filter(y=>y.kind==='consult'),cSum=s=>cons(s).reduce((a,y)=>a+(+y.amount||0),0);
+  let H,row;
+  if(seg==='treat'){H=['Пациент','Келген күні','Емге кірген күні','Соңғы төлем','<n>Емдеу бағасы','<n>Емдеуге төленді','<n>Қарыз'];
+    row=p=>{const s=st.get(p.id);return tr(p)+nm(p)+`<td>${fmtD(vDate(p))}</td><td>${fmtD(tStart(p))}</td><td>${fmtD(s.last)}</td><td class="n">${money(p.treatmentCost)}</td><td class="n paid">${money(s.paidT)}</td>`+dbt(s)+'</tr>'}}
+  else if(seg==='consult'){H=['Пациент','Келген күні','Кеңес төлеген күні','Тәсіл','<n>Кеңес ақысы'];
+    row=p=>{const s=st.get(p.id),c=cons(s);return tr(p)+nm(p)+`<td>${fmtD(vDate(p))}</td><td>${c.map(y=>fmtD(y.date)).join(', ')||'<span class="debt">төленбеген</span>'}</td><td>${esc([...new Set(c.map(y=>y.method))].join(', '))}</td><td class="n paid">${c.length?money(cSum(s)):''}</td></tr>`}}
+  else{H=['Пациент','Түрі','Келген күні','Соңғы төлем','<n>Барлық төлем','<n>Қарыз'];
+    row=p=>{const s=st.get(p.id);return tr(p)+nm(p)+`<td>${isTreat(p)?'<span class="pill t">Емдеуде</span>':'<span class="pill">Кеңес</span>'}</td><td>${fmtD(vDate(p))}</td><td>${fmtD(s.last)}</td><td class="n paid">${money(s.paidAll)}</td>`+dbt(s)+'</tr>'}}
+  $('#pHead').innerHTML='<tr>'+H.map(h=>h.startsWith('<n>')?`<th class="n">${h.slice(3)}</th>`:`<th>${h}</th>`).join('')+'</tr>';
+  $$('#pT td[data-l]').forEach(c=>delete c.dataset.l);
+  $('#pT').innerHTML=PL.length?PL.map(row).join(''):`<tr><td colspan="${H.length}" class="empty">${seg==='consult'?'Тек кеңеске келген пациент жоқ.':seg==='treat'?'Емдегі пациент жоқ. Карточкада емдеу бағасын қойсаңыз, пациент осында ауысады.':'Пациент жоқ. Жоғарыдағы формадан қосыңыз.'}</td></tr>`;
+  const sumF=a=>a.reduce((x,p)=>x+st.get(p.id).paidAll,0);
+  $('#pSum').textContent=PL.length?(seg==='treat'?`${PL.length} пациент · емдеу бағасы ${money(PL.reduce((x,p)=>x+(+p.treatmentCost||0),0))} · төленді ${money(PL.reduce((x,p)=>x+st.get(p.id).paidT,0))} · қарыз ${money(PL.reduce((x,p)=>x+Math.max(0,st.get(p.id).debt),0))}`:seg==='consult'?`${PL.length} пациент · кеңес ақысы ${money(PL.reduce((x,p)=>x+cSum(st.get(p.id)),0))}`:`${PL.length} пациент · барлық төлем ${money(sumF(PL))}`):'';
   /* card */
   const P=S.patients.find(p=>p.id===sel);$('#pNone').hidden=!!P;$('#pBody').hidden=!P;
   if(P){const s=st.get(P.id);$('#cName').textContent=P.name;$('#cCost').textContent=money(P.treatmentCost);$('#cPaid').textContent=money(s.paidT);
@@ -392,16 +420,16 @@ nf.onsubmit=e=>{e.preventDefault();const name=nf.name.value.trim();if(!name)retu
   delete nf.paydate.dataset.touched;sel=p.id;nReset();save();openCard();toast('Пациент қосылды')};
 /* card */
 const cf=$('#cForm'),yf=$('#yForm');
-function openCard(){const P=S.patients.find(p=>p.id===sel);if(!P)return;
-  cf.name.value=P.name;cf.phone.value=P.phone||'';cf.cost.value=+P.treatmentCost||'';cf.visit.value=vDate(P);cf.note.value=P.note||'';$('#cDel').textContent='Пациентті жою';
+function openCard(){const P=S.patients.find(p=>p.id===sel);if(!P)return;if(seg!=='all')seg=isTreat(P)?'treat':'consult';
+  cf.name.value=P.name;cf.phone.value=P.phone||'';cf.cost.value=+P.treatmentCost||'';cf.visit.value=vDate(P);cf.tstart.value=tStart(P);cf.note.value=P.note||'';$('#cDel').textContent='Пациентті жою';
   yReset();render()}
 function yReset(){const m=yf.method.value;yf.reset();yf.method.value=m||S.methods[0];yf.date.value=today();yf.time.value=now();
   const P=S.patients.find(p=>p.id===sel),s=P&&stat(P);yf.kind.value=s&&s.debt>0?'treatment':'treatment';splitVis()}
 const splitVis=()=>$$('[data-split]').forEach(x=>x.hidden=!yf.splitOn.checked);
 yf.splitOn.onchange=splitVis;
 cf.onsubmit=e=>{e.preventDefault();const P=S.patients.find(p=>p.id===sel);if(!P)return;
-  P.name=cf.name.value.trim()||P.name;P.phone=cf.phone.value.trim();P.treatmentCost=+cf.cost.value||0;P.visitDate=cf.visit.value||vDate(P);P.note=cf.note.value.trim();
-  S.payments.forEach(y=>{if(y.patientId===P.id)y.patientName=P.name});save();toast('Сақталды')};
+  const was=isTreat(P);P.name=cf.name.value.trim()||P.name;P.phone=cf.phone.value.trim();P.treatmentCost=+cf.cost.value||0;P.visitDate=cf.visit.value||vDate(P);if(cf.tstart.value)P.treatmentStart=cf.tstart.value;else delete P.treatmentStart;if(+P.treatmentCost>0&&!tStart(P))P.treatmentStart=today();P.note=cf.note.value.trim();
+  S.payments.forEach(y=>{if(y.patientId===P.id)y.patientName=P.name});save();openCard();toast(!was&&isTreat(P)?'Сақталды — пациент емдегілерге ауысты':'Сақталды')};
 $('#cDel').onclick=()=>{const b=$('#cDel');if(b.textContent==='Пациентті жою'){b.textContent='Растау: төлемдерімен бірге жою';return}
   S.payments=S.payments.filter(y=>y.patientId!==sel);S.patients=S.patients.filter(p=>p.id!==sel);sel=null;save();toast('Жойылды')};
 $('#cClose').onclick=()=>{sel=null;render()};
@@ -432,7 +460,7 @@ document.addEventListener('click',e=>{
     eEdit=x.id;$('#eTitle').textContent='Шығысты өзгерту';$('#eCancel').hidden=$('#eDel').hidden=false;$('#eDel').textContent='Жою';window.scrollTo({top:0,behavior:'smooth'});return}
   const rm=e.target.closest('[data-rm]');if(rm){S[rm.dataset.rm].splice(+rm.dataset.i,1);save()}
 });
-['#pSearch','#ySearch'].forEach(s=>$(s).oninput=render);['#pDebtOnly','#yKind','#yMeth'].forEach(s=>$(s).onchange=render);
+['#pSearch','#ySearch'].forEach(s=>$(s).oninput=render);$$('#pSeg button').forEach(b=>b.onclick=()=>{seg=b.dataset.s;render()});['#pDebtOnly','#yKind','#yMeth'].forEach(s=>$(s).onchange=render);
 /* settings */
 $('#cpF').onsubmit=e=>{e.preventDefault();S.consultPrice=+e.target.v.value||0;nReset();save();toast('Сақталды')};
 $('#mF').onsubmit=e=>{e.preventDefault();const n=e.target.name.value.trim();if(n&&!S.methods.includes(n))S.methods.push(n);e.target.reset();save()};
@@ -463,7 +491,7 @@ $('#bkLoad').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new Fil
 const csv=rows=>'﻿'+rows.map(r=>r.map(c=>{c=String(c??'');return/[";\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(';')).join('\n');
 $('#csvY').onclick=()=>dl(`kiris-${today()}.csv`,csv([['Төлеген күні','Уақыты','Пациент','Түрі','Тәсіл','Сома','Ескерту'],...S.payments.filter(y=>inR(y.date)).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).map(y=>[fmtD(y.date),y.time,pName(y.patientId)||y.patientName,KIND[y.kind],y.method,y.amount,y.note])]),'text/csv');
 $('#csvE').onclick=()=>dl(`shygys-${today()}.csv`,csv([['Күні','Бап','Тәсіл','Сомасы','Сипаттама'],...S.expenses.filter(x=>inR(x.date)).sort((a,b)=>a.date.localeCompare(b.date)).map(x=>[fmtD(x.date),x.category,x.method,x.amount,x.note])]),'text/csv');
-$('#csvP').onclick=()=>dl(`patsientter-${today()}.csv`,csv([['Пациент','Телефон','Келген күні','Емдеу бағасы','Емдеуге төленді','Барлық төлем','Қарыз'],...S.patients.map(p=>{const s=stat(p);return[p.name,p.phone,fmtD(vDate(p)),p.treatmentCost,s.paidT,s.paidAll,s.debt]})]),'text/csv');
+$('#csvP').onclick=()=>dl(`patsientter-${today()}.csv`,csv([['Пациент','Телефон','Түрі','Келген күні','Емге кірген күні','Емдеу бағасы','Емдеуге төленді','Барлық төлем','Қарыз'],...S.patients.map(p=>{const s=stat(p);return[p.name,p.phone,isTreat(p)?'Емдеуде':'Кеңес',fmtD(vDate(p)),fmtD(tStart(p)),p.treatmentCost,s.paidT,s.paidAll,s.debt]})]),'text/csv');
 $('#prn').onclick=()=>window.print();
 if(NATIVE){$('#bkWeb').hidden=true;$('#bkApp').hidden=false;$('#bkFolder').hidden=false;$('#bkFolder').onclick=()=>NATIVE.openFolder()}
 nReset();eReset();render();
