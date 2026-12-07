@@ -95,6 +95,10 @@ tr.on td{background:var(--soft)}tr.on td:first-child{box-shadow:inset 3px 0 0 va
 .plan button b{display:block;font-size:15px}.plan button.p1{background:#efe9fb;border-color:#d9cdf3}.plan button.p1 b{color:#6b4bb8}.plan button.p2{background:#fdf0e4;border-color:#f1d6bd}.plan button.p2 b{color:#a0561c}.plan button.p3{background:#e8f3ec;border-color:#c6e0cf}.plan button.p3 b{color:#2d7a4a}
 .plan button.past{opacity:.6}
 .warnc{color:var(--acc);font-weight:600}
+body.locked>header,body.locked>main{display:none!important}
+#lock{position:fixed;inset:0;z-index:20;background:var(--band);display:grid;place-items:center;padding:20px}
+#lock form{background:var(--bg);color:var(--ink);border-radius:16px;padding:26px 24px;width:min(360px,100%);display:grid;gap:12px}
+#lock h2{margin:0;font-size:22px}#lock p{margin:0}
 .note{font-size:14px;color:var(--mut)}
 .list li{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
 .list{list-style:none;padding:0;margin:0 0 12px}
@@ -110,6 +114,12 @@ tr.on td{background:var(--soft)}tr.on td:first-child{box-shadow:inset 3px 0 0 va
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
+<div id="lock" hidden><form id="lockF" autocomplete="off">
+  <h2>Белес клиникасы</h2><p class="note">Бағдарлама құлыпталған. Құпиясөзді енгізіңіз.</p>
+  <label>Құпиясөз<input type="password" name="pw" required autocomplete="current-password"></label>
+  <p class="debt" id="lockE" role="alert"></p>
+  <button class="btn">Кіру</button>
+</form></div>
 <header class="band">
   <div class="top">
     <h1>Белес клиникасы<small>Пациенттер, төлемдер, кіріс пен шығыс</small></h1>
@@ -312,6 +322,17 @@ tr.on td{background:var(--soft)}tr.on td:first-child{box-shadow:inset 3px 0 0 va
       <div class="card" style="margin-top:20px">
         <h2>Төлем тәсілдері</h2><ul class="list" id="mL"></ul>
         <form class="f" id="mF"><label>Атауы<input name="name" required></label><button class="btn">Қосу</button></form>
+      </div>
+      <div class="card" style="margin-top:20px">
+        <h2>Құпиясөз</h2>
+        <p class="note" id="pwInfo" style="margin-top:-6px"></p>
+        <form class="f" id="pwF" autocomplete="off">
+          <label data-pwold>Қазіргі құпиясөз<input type="password" name="old" autocomplete="current-password"></label>
+          <label>Жаңа құпиясөз<input type="password" name="n1" autocomplete="new-password"></label>
+          <label>Жаңа құпиясөзді қайталаңыз<input type="password" name="n2" autocomplete="new-password"></label>
+          <div class="row" style="grid-column:1/-1"><button class="btn" id="pwSet">Құпиясөз қою</button><button class="btn ghost" type="button" id="pwOff" data-pwold>Құпиясөзді алып тастау</button><button class="btn ghost" type="button" id="pwLock" data-pwold>Қазір құлыптау</button></div>
+          <p class="debt" id="pwE" role="alert" style="grid-column:1/-1;margin:0"></p>
+        </form>
       </div>
       <div class="card" style="margin-top:20px">
         <h2>Шығыс баптары</h2><ul class="list" id="catL"></ul>
@@ -585,6 +606,27 @@ document.addEventListener('click',e=>{
 $('#cpF').onsubmit=e=>{e.preventDefault();S.consultPrice=+e.target.v.value||0;nReset();save();toast('Сақталды')};
 $('#mF').onsubmit=e=>{e.preventDefault();const n=e.target.name.value.trim();if(n&&!S.methods.includes(n))S.methods.push(n);e.target.reset();save()};
 $('#catF').onsubmit=e=>{e.preventDefault();const n=e.target.name.value.trim();if(n&&!S.cats.includes(n))S.cats.push(n);e.target.reset();save()};
+/* password lock */
+const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))),unb64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+async function pwHash(pw,salt,iter){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);
+  return b64(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:unb64(salt),iterations:iter},k,256))}
+async function pwCheck(pw){const P=S.pw;return!!P&&await pwHash(pw,P.salt,P.iter)===P.hash}
+async function pwMake(pw){const salt=b64(crypto.getRandomValues(new Uint8Array(16))),iter=150000;return{salt,iter,hash:await pwHash(pw,salt,iter)}}
+function lock(){if(!S.pw)return;document.body.classList.add('locked');$('#lock').hidden=false;$('#lockE').textContent='';$('#lockF').pw.value='';setTimeout(()=>$('#lockF').pw.focus(),50)}
+$('#lockF').onsubmit=async e=>{e.preventDefault();if(await pwCheck(e.target.pw.value)){document.body.classList.remove('locked');$('#lock').hidden=true;e.target.pw.value='';idle()}
+  else{$('#lockE').textContent='Құпиясөз қате';e.target.pw.select()}};
+let idleT;const idle=()=>{clearTimeout(idleT);if(S.pw)idleT=setTimeout(lock,15*60*1000)};
+['pointerdown','keydown','wheel'].forEach(t=>document.addEventListener(t,()=>{if(!document.body.classList.contains('locked'))idle()},{passive:true}));
+function pwUI(){const on=!!S.pw;$$('[data-pwold]').forEach(x=>x.hidden=!on);$('#pwSet').textContent=on?'Құпиясөзді өзгерту':'Құпиясөз қою';
+  $('#pwInfo').textContent=on?'Құпиясөз қойылған. Бағдарлама ашылғанда және 15 минут қолданылмаса, құпиясөз сұралады.':'Құпиясөз қойылмаған. Қойсаңыз, бағдарлама ашылғанда құпиясөз сұралады.'}
+$('#pwF').onsubmit=async e=>{e.preventDefault();const f=e.target,E=$('#pwE');E.textContent='';
+  if(S.pw&&!await pwCheck(f.old.value)){E.textContent='Қазіргі құпиясөз қате';return}
+  if(f.n1.value.length<4){E.textContent='Жаңа құпиясөз кемінде 4 таңба болсын';return}
+  if(f.n1.value!==f.n2.value){E.textContent='Жаңа құпиясөздер сәйкес емес';return}
+  const was=!!S.pw;S.pw=await pwMake(f.n1.value);f.reset();save();pwUI();idle();toast(was?'Құпиясөз өзгертілді':'Құпиясөз қойылды')};
+$('#pwOff').onclick=async()=>{const f=$('#pwF');if(!await pwCheck(f.old.value)){$('#pwE').textContent='Алып тастау үшін қазіргі құпиясөзді жазыңыз';return}
+  S.pw=null;f.reset();$('#pwE').textContent='';save();pwUI();clearTimeout(idleT);toast('Құпиясөз алынды')};
+$('#pwLock').onclick=lock;
 $('#prF').onsubmit=e=>{e.preventDefault();const n=e.target.name.value.trim();if(n&&!S.procs.includes(n))S.procs.push(n);e.target.reset();save()};
 /* backup / import */
 function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
@@ -616,7 +658,7 @@ $('#csvE').onclick=()=>dl(`shygys-${today()}.csv`,csv([['Күні','Бап','Т�
 $('#csvP').onclick=()=>dl(`patsientter-${today()}.csv`,csv([['Пациент','Телефон','Түрі','Келген күні','Курс мерзімі','Емдеу бағасы','Емдеуге төленді','Барлық төлем','Қарыз'],...S.patients.map(p=>{const s=stat(p);return[p.name,p.phone,isTreat(p)?'Емдеуде':'Кеңес',fmtD(vDate(p)),p.courses.map(cSpan).join('; '),p.treatmentCost,s.paidT,s.paidAll,s.debt]})]),'text/csv');
 $('#prn').onclick=()=>window.print();
 if(NATIVE){$('#bkWeb').hidden=true;$('#bkApp').hidden=false;$('#bkFolder').hidden=false;$('#bkFolder').onclick=()=>NATIVE.openFolder()}
-nReset();eReset();render();
+nReset();eReset();render();pwUI();if(S.pw)lock();
 }
 </script>
 </body>
