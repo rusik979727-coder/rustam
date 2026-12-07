@@ -155,6 +155,7 @@ tr.on td{background:var(--soft)}tr.on td:first-child{box-shadow:inset 3px 0 0 va
           <label>Аты-жөні<input name="name" required></label>
           <label>Телефон<input name="phone" type="tel"></label>
           <label>Емдеу бағасы, ₸<input name="cost" type="number" min="0" step="1" placeholder="кейін де қоюға болады"></label>
+          <label>Курс, неше күн<input name="days" type="number" min="1" step="1"></label>
           <label>Келген күні<input name="visit" type="date" required></label>
           <p class="sub" style="grid-column:1/-1">Бірінші төлем</p>
           <label>Түрі<select name="kind"><option value="consult">Кеңес</option><option value="treatment">Емдеу</option></select></label>
@@ -180,9 +181,10 @@ tr.on td{background:var(--soft)}tr.on td:first-child{box-shadow:inset 3px 0 0 va
           </form>
           <h2 style="margin-top:22px">Емдеу курстары</h2>
           <p class="note" style="margin-top:-6px">Әр курс өз күнімен айналымға кіреді. Емдеу ұзартылса немесе бағасы өссе — жаңа курс қосыңыз.</p>
-          <div class="scroll"><table><thead><tr><th>Басталған күні</th><th class="n">Бағасы, ₸</th><th>Ескерту</th><th></th></tr></thead><tbody id="cCourses"></tbody></table></div>
+          <div class="scroll"><table><thead><tr><th>Басталған күні</th><th class="n">Неше күн</th><th>Аяқталады</th><th class="n">Бағасы, ₸</th><th>Ескерту</th><th></th></tr></thead><tbody id="cCourses"></tbody></table></div>
           <form class="f" id="kForm" autocomplete="off" style="margin-top:10px">
             <label>Басталған күні<input type="date" name="date" required></label>
+            <label>Неше күн<input name="days" type="number" min="1" step="1" placeholder="мысалы: 14"></label>
             <label>Бағасы, ₸<input name="amount" type="number" min="1" step="1" required></label>
             <label>Ескерту<input name="note" placeholder="мысалы: емдеуді ұзарту"></label>
             <div class="row" style="grid-column:1/-1"><button class="btn ghost">Курс қосу</button></div>
@@ -325,16 +327,21 @@ let seg='treat';
 const MON=['қаңтар','ақпан','наурыз','сәуір','мамыр','маусым','шілде','тамыз','қыркүйек','қазан','қараша','желтоқсан'];
 function perLabel(){const m=$('#pMode').value;if(m==='all')return'Барлық уақыт';if(m==='day')return fmtD($('#pDay').value);
   if(m==='range')return fmtD($('#pFrom').value)+' – '+fmtD($('#pTo').value);const v=$('#pMonth').value||today().slice(0,7);return v.slice(0,4)+' ж. '+MON[+v.slice(5,7)-1]}
-const active=p=>$('#pMode').value==='all'||inR(vDate(p))||inR(tStart(p))||S.payments.some(y=>y.patientId===p.id&&inR(y.date));
-/* Turnover of a period: the price of every treatment course started in the period, plus consult fees paid in it. */
-function turnoverOf(p){if(p.courses.length)return p.courses.filter(c=>inR(c.date)).reduce((a,c)=>a+(+c.amount||0),0);
-  return tPays(p).filter(y=>inR(y.date)).reduce((a,y)=>a+(+y.amount||0),0)}
-function turnover(){let nw=0,old=0;for(const p of S.patients){if(!isTreat(p))continue;const t=turnoverOf(p);if(inR(tStart(p)))nw+=t;else old+=t}
-  const cons=S.payments.filter(y=>y.kind==='consult'&&inR(y.date)).reduce((a,y)=>a+(+y.amount||0),0);return{nw,old,cons,all:nw+old+cons}}
+const active=p=>$('#pMode').value==='all'||inR(vDate(p))||p.courses.some(overlaps)||S.payments.some(y=>y.patientId===p.id&&inR(y.date));
+/* Turnover of a period = money paid in it, by payment date: a course that runs from the end of one month into the next
+   puts what was paid at its start into the first month and what was paid at its end into the second. */
+const addDays=(d,n)=>{const x=new Date(d+'T00:00');x.setDate(x.getDate()+n);return ymd(x)};
+const cEnd=c=>+c.days>0?addDays(c.date,+c.days-1):'';
+const overlaps=c=>{const[a,b]=range(),e=cEnd(c)||c.date;return c.date<=b&&e>=a};
+const lastCourse=p=>p.courses.slice().sort((a,b)=>a.date.localeCompare(b.date)).pop();
+const cSpan=c=>c?fmtD(c.date)+(cEnd(c)?' – '+fmtD(cEnd(c)):'')+(+c.days>0?` (${c.days} күн)`:''):'';
+function turnover(){const ys=S.payments.filter(y=>inR(y.date)),tr=ys.filter(y=>y.kind==='treatment').reduce((a,y)=>a+(+y.amount||0),0),
+  cons=ys.filter(y=>y.kind!=='treatment').reduce((a,y)=>a+(+y.amount||0),0);
+  const started=S.patients.flatMap(p=>p.courses.filter(c=>inR(c.date)));return{tr,cons,all:tr+cons,nStart:started.length,vStart:started.reduce((a,c)=>a+(+c.amount||0),0)}}
 function tiles(el,ys,es,debt,debtNote){const rev=ys.reduce((a,y)=>a+(+y.amount||0),0),exp=es.reduce((a,e)=>a+(+e.amount||0),0);
   const tr=ys.filter(y=>y.kind==='treatment').reduce((a,y)=>a+(+y.amount||0),0);
   const T=turnover(),isAll=$('#pMode').value==='all';
-  el.innerHTML=`<div><span>Айналым</span><b>${money(T.all)}</b><small>${isAll?'емдеу':'жаңа емдеу'} ${money(T.nw)}${T.old?` · қосымша курс ${money(T.old)}`:''} · кеңес ${money(T.cons)}</small></div>`+
+  el.innerHTML=`<div><span>Айналым (түскен ақша)</span><b>${money(T.all)}</b><small>емдеу ${money(T.tr)} · кеңес ${money(T.cons)}</small></div>`+
    `<div class="${T.all-exp<0?'neg':''}"><span>Таза пайда</span><b>${money(T.all-exp)}</b><small>айналым − шығын</small></div>`+
    `<div><span>Шығын</span><b>${money(exp)}</b><small>${es.length} жазба</small></div>`+
    `<div><span>Қарыз</span><b>${money(debt)}</b><small>${esc(debtNote)}</small></div>`}
@@ -368,7 +375,7 @@ function render(){
   const nDebt=[...st.values()].filter(x=>x.debt>0).length;
   const AP=S.patients.filter(active),pd=AP.reduce((a,p)=>a+Math.max(0,st.get(p.id).debt),0);
   $('#kPerL').textContent='Кезең: '+perLabel();
-  $('#kCash').textContent=`Кассаға нақты түскені: ${money(rev)}`;
+  {const T=turnover();$('#kCash').textContent=$('#pMode').value==='all'?'':`Осы кезеңде басталған курстар: ${T.nStart}, жалпы бағасы ${money(T.vStart)}`}
   tiles($('#kPer'),Y,E,pd,$('#pMode').value==='all'?nDebt+' пациенттің қарызы':'осы кезеңдегі '+AP.length+' пациенттің қарызы');
   /* daily */
   const inD={},outD={};Y.forEach(y=>inD[y.date]=(inD[y.date]||0)+(+y.amount||0));E.forEach(e=>outD[e.date]=(outD[e.date]||0)+(+e.amount||0));
@@ -404,8 +411,8 @@ function render(){
   const dbt=s=>`<td class="n ${s.debt>0?'debt':''}">${s.debt>0?money(s.debt):s.debt<0?'артық '+money(-s.debt):''}</td>`;
   const cons=s=>s.ys.filter(y=>y.kind==='consult'),cSum=s=>cons(s).reduce((a,y)=>a+(+y.amount||0),0);
   let H,row;
-  if(seg==='treat'){H=['Пациент','Келген күні','Емге кірген күні','Соңғы төлем','<n>Емдеу бағасы',...(isAll?[]:['<n>Осы кезеңде төледі','<n>Айналымға кірді']),'<n>Барлығы төленді','<n>Қарыз'];
-    row=p=>{const s=st.get(p.id);return tr(p)+nm(p)+`<td>${fmtD(vDate(p))}</td><td>${fmtD(tStart(p))}</td><td>${fmtD(s.last)}</td><td class="n">${money(p.treatmentCost)}</td>${isAll?'':`<td class="n paid">${money(inP(p,'treatment'))}</td><td class="n"><b>${money(turnoverOf(p))}</b><br><span class="note">${inR(tStart(p))?'жаңа емдеу':'қосымша курс'}</span></td>`}<td class="n paid">${money(s.paidT)}</td>`+dbt(s)+'</tr>'}}
+  if(seg==='treat'){H=['Пациент','Келген күні','Курс мерзімі','Соңғы төлем','<n>Емдеу бағасы',...(isAll?[]:['<n>Осы кезеңде төледі']),'<n>Барлығы төленді','<n>Қарыз'];
+    row=p=>{const s=st.get(p.id);return tr(p)+nm(p)+`<td>${fmtD(vDate(p))}</td><td>${cSpan(lastCourse(p))||fmtD(tStart(p))}${p.courses.length>1?`<br><span class="note">${p.courses.length} курс</span>`:''}</td><td>${fmtD(s.last)}</td><td class="n">${money(p.treatmentCost)}</td>${isAll?'':`<td class="n paid"><b>${money(inP(p,'treatment'))}</b></td>`}<td class="n paid">${money(s.paidT)}</td>`+dbt(s)+'</tr>'}}
   else if(seg==='consult'){H=['Пациент','Келген күні','Кеңес төлеген күні','Тәсіл','<n>Кеңес ақысы'];
     row=p=>{const s=st.get(p.id),c=cons(s);return tr(p)+nm(p)+`<td>${fmtD(vDate(p))}</td><td>${c.map(y=>fmtD(y.date)).join(', ')||'<span class="debt">төленбеген</span>'}</td><td>${esc([...new Set(c.map(y=>y.method))].join(', '))}</td><td class="n paid">${c.length?money(cSum(s)):''}</td></tr>`}}
   else{H=['Пациент','Түрі','Келген күні','Соңғы төлем',...(isAll?[]:['<n>Осы кезеңде төледі']),'<n>Барлық төлем','<n>Қарыз'];
@@ -417,12 +424,12 @@ function render(){
   const dSum=PL.reduce((x,p)=>x+Math.max(0,st.get(p.id).debt),0),pT=PL.reduce((x,p)=>x+inP(p,'treatment'),0),pC=PL.reduce((x,p)=>x+inP(p,'consult'),0);
   $('#pSum').innerHTML=!PL.length?'':seg==='consult'?`<b>${PL.length} пациент</b> · кеңес ақысы ${money(isAll?PL.reduce((x,p)=>x+cSum(st.get(p.id)),0):pC)}`:
     isAll?`<b>${PL.length} пациент</b> · емдеу бағасы ${money(PL.reduce((x,p)=>x+(+p.treatmentCost||0),0))} · төленді ${money(PL.reduce((x,p)=>x+st.get(p.id).paidAll,0))} · қарыз ${money(dSum)}`:
-    `<b>${PL.length} пациент · айналым ${money(PL.reduce((x,p)=>x+turnoverOf(p),0)+pC)}</b> (емдеу ${money(PL.reduce((x,p)=>x+turnoverOf(p),0))} · кеңес ${money(pC)}) · кассаға түскені ${money(pT+pC)} · қалған қарызы ${money(dSum)}`;
+    `<b>${PL.length} пациент · осы кезеңде түскені ${money(pT+pC)}</b> (емдеу ${money(pT)} · кеңес ${money(pC)}) · қалған қарызы ${money(dSum)}`;
   /* card */
   const P=S.patients.find(p=>p.id===sel);$('#pNone').hidden=!!P;$('#pBody').hidden=!P;
   if(P){const s=st.get(P.id);$('#cName').textContent=P.name;$('#cCost').textContent=money(P.treatmentCost);
     const cs=P.courses.slice().sort((a,b)=>a.date.localeCompare(b.date));
-    if(!$('#cCourses').contains(document.activeElement))$('#cCourses').innerHTML=cs.length?cs.map(c=>`<tr data-k="${esc(c.id)}"><td><input class="cin" type="date" name="date" value="${esc(c.date)}" style="width:10.5em"></td><td class="n"><input class="cin" type="number" min="1" step="1" name="amount" value="${+c.amount||0}" style="width:8.5em;text-align:end"></td><td><input class="cin" name="note" value="${esc(c.note||'')}" style="min-width:9em"></td><td class="n"><button class="x" type="button" data-dk="${esc(c.id)}">Жою</button></td></tr>`).join('')+(cs.length>1?`<tr><td><b>Барлығы</b></td><td class="n"><b>${money(P.treatmentCost)}</b></td><td></td><td></td></tr>`:''):'<tr><td colspan="4" class="empty">Емдеу курсы жоқ — тек кеңес. Төмендегі формамен курс қосыңыз.</td></tr>';$('#cPaid').textContent=money(s.paidT);
+    if(!$('#cCourses').contains(document.activeElement))$('#cCourses').innerHTML=cs.length?cs.map(c=>`<tr data-k="${esc(c.id)}"><td><input class="cin" type="date" name="date" value="${esc(c.date)}" style="width:10.5em"></td><td class="n"><input class="cin" type="number" min="1" step="1" name="days" value="${+c.days||''}" style="width:5em;text-align:end"></td><td style="white-space:nowrap">${fmtD(cEnd(c))}</td><td class="n"><input class="cin" type="number" min="1" step="1" name="amount" value="${+c.amount||0}" style="width:8.5em;text-align:end"></td><td><input class="cin" name="note" value="${esc(c.note||'')}" style="min-width:9em"></td><td class="n"><button class="x" type="button" data-dk="${esc(c.id)}">Жою</button></td></tr>`).join('')+(cs.length>1?`<tr><td><b>Барлығы</b></td><td></td><td></td><td class="n"><b>${money(P.treatmentCost)}</b></td><td></td><td></td></tr>`:''):'<tr><td colspan="6" class="empty">Емдеу курсы жоқ — тек кеңес. Төмендегі формамен курс қосыңыз.</td></tr>';$('#cPaid').textContent=money(s.paidT);
     $('#cDebt').textContent=s.debt<0?'артық '+money(-s.debt):money(s.debt);$('#cDebt').className=s.debt>0?'debt':'';
     const ys=s.ys.slice().sort((x,y)=>(y.date+(y.time||'')).localeCompare(x.date+(x.time||'')));
     $('#cPays').innerHTML=ys.length?ys.map(y=>`<tr><td>${fmtD(y.date)} <span class="note">${esc(y.time||'')}</span></td><td>${esc(KIND[y.kind]||y.kind)}</td><td>${esc(y.method)}</td><td class="n">${money(y.amount)}</td><td class="n"><button class="x" data-dy="${esc(y.id)}">Жою</button></td></tr>`).join(''):'<tr><td colspan="5" class="empty">Төлем жоқ</td></tr>'}
@@ -453,15 +460,15 @@ function nReset(){const m=nf.method.value;nf.reset();if(m)nf.method.value=m;nf.c
 nf.visit.onchange=()=>{if(!nf.paydate.dataset.touched)nf.paydate.value=nf.visit.value};nf.paydate.oninput=()=>nf.paydate.dataset.touched=1;
 nf.kind.onchange=()=>{nf.consult.value=nf.kind.value==='consult'?(S.consultPrice||''):''};
 nf.onsubmit=e=>{e.preventDefault();const name=nf.name.value.trim();if(!name)return;
-  const p={id:uid(),name,phone:nf.phone.value.trim(),createdAt:Date.now(),visitDate:nf.visit.value||today(),treatmentCost:0,note:'',courses:[]};if(+nf.cost.value>0)p.courses.push({id:uid(),date:p.visitDate,amount:+nf.cost.value,note:''});syncCost(p);S.patients.push(p);
+  const p={id:uid(),name,phone:nf.phone.value.trim(),createdAt:Date.now(),visitDate:nf.visit.value||today(),treatmentCost:0,note:'',courses:[]};if(+nf.cost.value>0)p.courses.push({id:uid(),date:p.visitDate,days:+nf.days.value||0,amount:+nf.cost.value,note:''});syncCost(p);S.patients.push(p);
   const c=+nf.consult.value||0;if(c>0)S.payments.push({id:uid(),patientId:p.id,patientName:name,kind:nf.kind.value,amount:c,date:nf.paydate.value||p.visitDate,time:now(),method:nf.method.value,note:'',createdAt:Date.now()});
   delete nf.paydate.dataset.touched;sel=p.id;nReset();save();openCard();toast('Пациент қосылды')};
 /* card */
 const cf=$('#cForm'),yf=$('#yForm'),kf=$('#kForm');
 kf.onsubmit=e=>{e.preventDefault();const P=S.patients.find(p=>p.id===sel);if(!P)return;const a=+kf.amount.value||0;if(a<=0)return;const was=isTreat(P);
-  P.courses.push({id:uid(),date:kf.date.value||today(),amount:a,note:kf.note.value.trim()});syncCost(P);save();openCard();toast(was?'Курс қосылды':'Курс қосылды — пациент емдегілерге ауысты')};
+  P.courses.push({id:uid(),date:kf.date.value||today(),days:+kf.days.value||0,amount:a,note:kf.note.value.trim()});syncCost(P);save();openCard();toast(was?'Курс қосылды':'Курс қосылды — пациент емдегілерге ауысты')};
 $('#cCourses').addEventListener('change',e=>{const P=S.patients.find(p=>p.id===sel),i=e.target.closest('tr')?.dataset.k;if(!P||!i)return;const c=P.courses.find(x=>x.id===i);if(!c)return;
-  const f=e.target.name;if(f==='amount'){const v=+e.target.value||0;if(v<=0){e.target.value=c.amount;return}c.amount=v}else if(f==='date'){if(!e.target.value){e.target.value=c.date;return}c.date=e.target.value}else c.note=e.target.value.trim();
+  const f=e.target.name;if(f==='days'){c.days=Math.max(0,+e.target.value||0)}else if(f==='amount'){const v=+e.target.value||0;if(v<=0){e.target.value=c.amount;return}c.amount=v}else if(f==='date'){if(!e.target.value){e.target.value=c.date;return}c.date=e.target.value}else c.note=e.target.value.trim();
   syncCost(P);save();toast('Курс өзгертілді')});
 $('#cCourses').addEventListener('click',e=>{const b=e.target.closest('[data-dk]');if(!b)return;if(b.textContent==='Жою'){b.textContent='Растау';return}
   const P=S.patients.find(p=>p.id===sel);if(!P)return;P.courses=P.courses.filter(x=>x.id!==b.dataset.dk);syncCost(P);save();openCard();toast('Курс жойылды')});
@@ -516,7 +523,7 @@ $('#bkSave').onclick=()=>{S.saved=today();save();dl(`beles-koshirme-${today()}.j
 function merge(d){
   const hp=new Set(S.patients.map(x=>x.id)),hy=new Set(S.payments.map(x=>x.id)),he=new Set(S.expenses.map(x=>x.id));
   const np=(d.patients||[]).filter(x=>x&&x.id&&!hp.has(x.id)).map(x=>({id:String(x.id),name:String(x.name||'').trim(),phone:String(x.phone||''),createdAt:+x.createdAt||Date.now(),treatmentCost:+x.treatmentCost||0,note:String(x.note||''),visitDate:/^\d{4}-\d\d-\d\d$/.test(x.visitDate||'')?x.visitDate:'',...(/^\d{4}-\d\d-\d\d$/.test(x.treatmentStart||'')?{treatmentStart:x.treatmentStart}:{}),
-    ...(Array.isArray(x.courses)?{courses:x.courses.filter(c=>c&&/^\d{4}-\d\d-\d\d$/.test(c.date||'')&&+c.amount>0).map(c=>({id:String(c.id||uid()),date:c.date,amount:+c.amount,note:String(c.note||'')}))}:{})}));
+    ...(Array.isArray(x.courses)?{courses:x.courses.filter(c=>c&&/^\d{4}-\d\d-\d\d$/.test(c.date||'')&&+c.amount>0).map(c=>({id:String(c.id||uid()),date:c.date,days:Math.max(0,+c.days||0),amount:+c.amount,note:String(c.note||'')}))}:{})}));
   const cp=+d.consultPrice||S.consultPrice||5000,fixed=[];
   const ny=(d.payments||[]).filter(x=>x&&x.id&&!hy.has(x.id)).map(x=>{let kind=x.kind==='consult'?'consult':'treatment';
     if(kind==='consult'&&+x.amount>cp*2){kind='treatment';fixed.push(`${x.patientName||''} ${fmtD(x.date)} (${money(x.amount)})`)}
@@ -537,7 +544,7 @@ $('#bkLoad').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new Fil
 const csv=rows=>'﻿'+rows.map(r=>r.map(c=>{c=String(c??'');return/[";\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(';')).join('\n');
 $('#csvY').onclick=()=>dl(`kiris-${today()}.csv`,csv([['Төлеген күні','Уақыты','Пациент','Түрі','Тәсіл','Сома','Ескерту'],...S.payments.filter(y=>inR(y.date)).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).map(y=>[fmtD(y.date),y.time,pName(y.patientId)||y.patientName,KIND[y.kind],y.method,y.amount,y.note])]),'text/csv');
 $('#csvE').onclick=()=>dl(`shygys-${today()}.csv`,csv([['Күні','Бап','Тәсіл','Сомасы','Сипаттама'],...S.expenses.filter(x=>inR(x.date)).sort((a,b)=>a.date.localeCompare(b.date)).map(x=>[fmtD(x.date),x.category,x.method,x.amount,x.note])]),'text/csv');
-$('#csvP').onclick=()=>dl(`patsientter-${today()}.csv`,csv([['Пациент','Телефон','Түрі','Келген күні','Емге кірген күні','Емдеу бағасы','Емдеуге төленді','Барлық төлем','Қарыз'],...S.patients.map(p=>{const s=stat(p);return[p.name,p.phone,isTreat(p)?'Емдеуде':'Кеңес',fmtD(vDate(p)),fmtD(tStart(p)),p.treatmentCost,s.paidT,s.paidAll,s.debt]})]),'text/csv');
+$('#csvP').onclick=()=>dl(`patsientter-${today()}.csv`,csv([['Пациент','Телефон','Түрі','Келген күні','Курс мерзімі','Емдеу бағасы','Емдеуге төленді','Барлық төлем','Қарыз'],...S.patients.map(p=>{const s=stat(p);return[p.name,p.phone,isTreat(p)?'Емдеуде':'Кеңес',fmtD(vDate(p)),p.courses.map(cSpan).join('; '),p.treatmentCost,s.paidT,s.paidAll,s.debt]})]),'text/csv');
 $('#prn').onclick=()=>window.print();
 if(NATIVE){$('#bkWeb').hidden=true;$('#bkApp').hidden=false;$('#bkFolder').hidden=false;$('#bkFolder').onclick=()=>NATIVE.openFolder()}
 nReset();eReset();render();
