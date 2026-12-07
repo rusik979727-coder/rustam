@@ -209,9 +209,11 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
   <div class="grid2">
     <div class="card">
       <h2>Сақтық көшірме</h2>
-      <p>Барлық дерек осы Mac-тағы браузерде сақталады. Аптасына бір рет көшірме файлын жүктеп алыңыз: браузер тарихы тазаланса немесе басқа компьютерге көшсеңіз, сол файлдан қалпына келтіресіз.</p>
+      <p id="bkWeb">Барлық дерек осы Mac-тағы браузерде сақталады. Аптасына бір рет көшірме файлын жүктеп алыңыз: браузер тарихы тазаланса немесе басқа компьютерге көшсеңіз, сол файлдан қалпына келтіресіз.</p>
+      <p id="bkApp" hidden>Деректер осы Mac-та файлға сақталады, әр күннің көшірмесі автоматты түрде жасалады (соңғы 60 күн). Басқа компьютерге көшу үшін көшірме файлын жүктеп алып, сол жерде қалпына келтіріңіз.</p>
       <div class="row">
         <button class="btn" id="bkSave">Көшірмені жүктеу (.json)</button>
+        <button class="btn ghost" id="bkFolder" hidden>Деректер бумасын ашу</button>
         <label class="btn ghost" style="display:inline-flex;align-items:center;color:var(--ink)">Көшірмеден қалпына келтіру<input type="file" id="bkLoad" accept=".json,application/json" hidden></label>
       </div>
       <p class="note" id="bkInfo"></p>
@@ -235,7 +237,8 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
 const KEY='beles-v1';
 const DEF_CATS=['Жалақы','Жалдау','Дәрі-дәрмек, материалдар','Коммуналдық','Жабдық','Салық','Жарнама','Басқа'];
 let S={visits:[],expenses:[],services:[],doctors:[],cats:DEF_CATS.slice(),saved:null};
-try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+const NATIVE=window.belesStore||null;
+try{const r=NATIVE?NATIVE.load():localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>Math.round(n||0).toLocaleString('ru-RU').replace(/,/g,' ')+' ₸';
@@ -244,7 +247,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const fmtD=s=>s?s.slice(8,10)+'.'+s.slice(5,7)+'.'+s.slice(0,4):'';
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Сақтау мүмкін болмады!')}render()}
+function save(){const j=JSON.stringify(S);let ok=false;try{ok=NATIVE?NATIVE.save(j):(localStorage.setItem(KEY,j),true)}catch(e){}if(!ok)toast('Сақтау мүмкін болмады!');render()}
 
 /* period */
 $('#pMonth').value=today().slice(0,7);$('#pDay').value=today();
@@ -367,6 +370,7 @@ $('#csvV').onclick=()=>dl(`qabyldaular-${today()}.csv`,csv([['Күні','Пац�
 $('#csvE').onclick=()=>dl(`shygystar-${today()}.csv`,csv([['Күні','Бап','Сомасы','Сипаттама'],...S.expenses.filter(x=>inR(x.date)).sort((a,b)=>a.date.localeCompare(b.date)).map(x=>[fmtD(x.date),x.category,x.amount,x.note])]),'text/csv');
 $('#prn').onclick=()=>{document.querySelector('nav [data-tab=over]').click();setTimeout(()=>window.print(),100)};
 
+if(NATIVE){$('#bkWeb').hidden=true;$('#bkApp').hidden=false;$('#bkFolder').hidden=false;$('#bkFolder').onclick=()=>NATIVE.openFolder()}
 vReset();eReset();render();
 if(!S.doctors.length&&!S.services.length&&!S.visits.length)document.querySelector('nav [data-tab=ref]').click();
 }

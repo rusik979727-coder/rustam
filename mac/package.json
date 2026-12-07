@@ -1,0 +1,17 @@
+{
+  "name": "beles-esep",
+  "productName": "Белес есеп",
+  "version": "1.0.0",
+  "description": "Белес клиникасының басқару есебі",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "build": "node build.js"
+  },
+  "devDependencies": {
+    "@electron/packager": "^18.3.6",
+    "electron": "45.6.1",
+    "png2icons": "^2.0.1"
+  }
+}
