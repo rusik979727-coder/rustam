@@ -112,8 +112,6 @@ tr.on td{background:var(--soft)}tr.on td:first-child{box-shadow:inset 3px 0 0 va
       <label style="color:#cfe0e7" id="pToL" hidden>Соңы<input type="date" id="pTo"></label>
     </div>
   </div>
-  <p class="kl">Барлық уақыт — файлдағы барлық дерек</p>
-  <div class="kpi" id="kAll"></div>
   <p class="kl" id="kPerL"></p>
   <div class="kpi" id="kPer"></div>
   <nav role="tablist">
@@ -347,10 +345,9 @@ function render(){
   const st=new Map(S.patients.map(p=>[p.id,stat(p)]));
   const debtAll=[...st.values()].reduce((s,x)=>s+Math.max(0,x.debt),0);
   const nDebt=[...st.values()].filter(x=>x.debt>0).length;
-  tiles($('#kAll'),S.payments,S.expenses,debtAll,nDebt+' пациент қарыз');
   const AP=S.patients.filter(active),pd=AP.reduce((a,p)=>a+Math.max(0,st.get(p.id).debt),0);
-  $('#kPerL').textContent='Таңдалған кезең: '+perLabel();$('#kPer').hidden=$('#kPerL').hidden=$('#pMode').value==='all';
-  tiles($('#kPer'),Y,E,pd,'осы кезеңдегі '+AP.length+' пациенттің қарызы');
+  $('#kPerL').textContent='Кезең: '+perLabel();
+  tiles($('#kPer'),Y,E,pd,$('#pMode').value==='all'?nDebt+' пациенттің қарызы':'осы кезеңдегі '+AP.length+' пациенттің қарызы');
   /* daily */
   const inD={},outD={};Y.forEach(y=>inD[y.date]=(inD[y.date]||0)+(+y.amount||0));E.forEach(e=>outD[e.date]=(outD[e.date]||0)+(+e.amount||0));
   let[a,b]=range();const ds=[...Object.keys(inD),...Object.keys(outD)].sort();
