@@ -112,7 +112,7 @@ tr.on td{background:var(--soft)}tr.on td:first-child{box-shadow:inset 3px 0 0 va
       <label style="color:#cfe0e7" id="pToL" hidden>Соңы<input type="date" id="pTo"></label>
     </div>
   </div>
-  <p class="kl" id="kPerL"></p>
+  <div class="kl row" style="justify-content:space-between"><span id="kPerL"></span><span id="kCash"></span></div>
   <div class="kpi" id="kPer"></div>
   <nav role="tablist">
     <button role="tab" data-tab="over" aria-selected="true">Есеп</button>
@@ -311,10 +311,18 @@ const MON=['қаңтар','ақпан','наурыз','сәуір','мамыр',
 function perLabel(){const m=$('#pMode').value;if(m==='all')return'Барлық уақыт';if(m==='day')return fmtD($('#pDay').value);
   if(m==='range')return fmtD($('#pFrom').value)+' – '+fmtD($('#pTo').value);const v=$('#pMonth').value||today().slice(0,7);return v.slice(0,4)+' ж. '+MON[+v.slice(5,7)-1]}
 const active=p=>$('#pMode').value==='all'||inR(vDate(p))||inR(tStart(p))||S.payments.some(y=>y.patientId===p.id&&inR(y.date));
+/* Turnover of a period: the full treatment price of every patient whose treatment started in the period,
+   plus treatment payments in the period from patients who started earlier (or later), plus consult fees in the period. */
+const tCost=p=>+p.treatmentCost>0?+p.treatmentCost:S.payments.filter(y=>y.patientId===p.id&&y.kind==='treatment').reduce((a,y)=>a+(+y.amount||0),0);
+function turnoverOf(p){if(!isTreat(p))return 0;if(inR(tStart(p)))return tCost(p);
+  return S.payments.filter(y=>y.patientId===p.id&&y.kind==='treatment'&&inR(y.date)).reduce((a,y)=>a+(+y.amount||0),0)}
+function turnover(){let nw=0,old=0;for(const p of S.patients){if(!isTreat(p))continue;if(inR(tStart(p)))nw+=tCost(p);else old+=turnoverOf(p)}
+  const cons=S.payments.filter(y=>y.kind==='consult'&&inR(y.date)).reduce((a,y)=>a+(+y.amount||0),0);return{nw,old,cons,all:nw+old+cons}}
 function tiles(el,ys,es,debt,debtNote){const rev=ys.reduce((a,y)=>a+(+y.amount||0),0),exp=es.reduce((a,e)=>a+(+e.amount||0),0);
   const tr=ys.filter(y=>y.kind==='treatment').reduce((a,y)=>a+(+y.amount||0),0);
-  el.innerHTML=`<div><span>Айналым (түскен ақша)</span><b>${money(rev)}</b><small>емдеу ${money(tr)} · кеңес ${money(rev-tr)}</small></div>`+
-   `<div class="${rev-exp<0?'neg':''}"><span>Таза пайда</span><b>${money(rev-exp)}</b><small>айналым − шығын</small></div>`+
+  const T=turnover(),isAll=$('#pMode').value==='all';
+  el.innerHTML=`<div><span>Айналым</span><b>${money(T.all)}</b><small>${isAll?'емдеу':'жаңа емдеу'} ${money(T.nw)}${T.old?` · бұрынғы емдеуден ${money(T.old)}`:''} · кеңес ${money(T.cons)}</small></div>`+
+   `<div class="${T.all-exp<0?'neg':''}"><span>Таза пайда</span><b>${money(T.all-exp)}</b><small>айналым − шығын</small></div>`+
    `<div><span>Шығын</span><b>${money(exp)}</b><small>${es.length} жазба</small></div>`+
    `<div><span>Қарыз</span><b>${money(debt)}</b><small>${esc(debtNote)}</small></div>`}
 const pName=id=>(S.patients.find(p=>p.id===id)||{}).name||'';
@@ -347,6 +355,7 @@ function render(){
   const nDebt=[...st.values()].filter(x=>x.debt>0).length;
   const AP=S.patients.filter(active),pd=AP.reduce((a,p)=>a+Math.max(0,st.get(p.id).debt),0);
   $('#kPerL').textContent='Кезең: '+perLabel();
+  $('#kCash').textContent=`Кассаға нақты түскені: ${money(rev)}`;
   tiles($('#kPer'),Y,E,pd,$('#pMode').value==='all'?nDebt+' пациенттің қарызы':'осы кезеңдегі '+AP.length+' пациенттің қарызы');
   /* daily */
   const inD={},outD={};Y.forEach(y=>inD[y.date]=(inD[y.date]||0)+(+y.amount||0));E.forEach(e=>outD[e.date]=(outD[e.date]||0)+(+e.amount||0));
@@ -382,8 +391,8 @@ function render(){
   const dbt=s=>`<td class="n ${s.debt>0?'debt':''}">${s.debt>0?money(s.debt):s.debt<0?'артық '+money(-s.debt):''}</td>`;
   const cons=s=>s.ys.filter(y=>y.kind==='consult'),cSum=s=>cons(s).reduce((a,y)=>a+(+y.amount||0),0);
   let H,row;
-  if(seg==='treat'){H=['Пациент','Келген күні','Емге кірген күні','Соңғы төлем','<n>Емдеу бағасы',...(isAll?[]:['<n>Осы кезеңде төледі']),'<n>Барлығы төленді','<n>Қарыз'];
-    row=p=>{const s=st.get(p.id);return tr(p)+nm(p)+`<td>${fmtD(vDate(p))}</td><td>${fmtD(tStart(p))}</td><td>${fmtD(s.last)}</td><td class="n">${money(p.treatmentCost)}</td>${isAll?'':`<td class="n paid"><b>${money(inP(p,'treatment'))}</b></td>`}<td class="n paid">${money(s.paidT)}</td>`+dbt(s)+'</tr>'}}
+  if(seg==='treat'){H=['Пациент','Келген күні','Емге кірген күні','Соңғы төлем','<n>Емдеу бағасы',...(isAll?[]:['<n>Осы кезеңде төледі','<n>Айналымға кірді']),'<n>Барлығы төленді','<n>Қарыз'];
+    row=p=>{const s=st.get(p.id);return tr(p)+nm(p)+`<td>${fmtD(vDate(p))}</td><td>${fmtD(tStart(p))}</td><td>${fmtD(s.last)}</td><td class="n">${money(p.treatmentCost)}</td>${isAll?'':`<td class="n paid">${money(inP(p,'treatment'))}</td><td class="n"><b>${money(turnoverOf(p))}</b><br><span class="note">${inR(tStart(p))?'жаңа емдеу':'бұрынғы емдеуден'}</span></td>`}<td class="n paid">${money(s.paidT)}</td>`+dbt(s)+'</tr>'}}
   else if(seg==='consult'){H=['Пациент','Келген күні','Кеңес төлеген күні','Тәсіл','<n>Кеңес ақысы'];
     row=p=>{const s=st.get(p.id),c=cons(s);return tr(p)+nm(p)+`<td>${fmtD(vDate(p))}</td><td>${c.map(y=>fmtD(y.date)).join(', ')||'<span class="debt">төленбеген</span>'}</td><td>${esc([...new Set(c.map(y=>y.method))].join(', '))}</td><td class="n paid">${c.length?money(cSum(s)):''}</td></tr>`}}
   else{H=['Пациент','Түрі','Келген күні','Соңғы төлем',...(isAll?[]:['<n>Осы кезеңде төледі']),'<n>Барлық төлем','<n>Қарыз'];
@@ -395,7 +404,7 @@ function render(){
   const dSum=PL.reduce((x,p)=>x+Math.max(0,st.get(p.id).debt),0),pT=PL.reduce((x,p)=>x+inP(p,'treatment'),0),pC=PL.reduce((x,p)=>x+inP(p,'consult'),0);
   $('#pSum').innerHTML=!PL.length?'':seg==='consult'?`<b>${PL.length} пациент</b> · кеңес ақысы ${money(isAll?PL.reduce((x,p)=>x+cSum(st.get(p.id)),0):pC)}`:
     isAll?`<b>${PL.length} пациент</b> · емдеу бағасы ${money(PL.reduce((x,p)=>x+(+p.treatmentCost||0),0))} · төленді ${money(PL.reduce((x,p)=>x+st.get(p.id).paidAll,0))} · қарыз ${money(dSum)}`:
-    `<b>${PL.length} пациент · осы кезеңде түскені ${money(pT+pC)}</b> (емдеу ${money(pT)} · кеңес ${money(pC)}) · қалған қарызы ${money(dSum)}`;
+    `<b>${PL.length} пациент · айналым ${money(PL.reduce((x,p)=>x+turnoverOf(p),0)+pC)}</b> (емдеу ${money(PL.reduce((x,p)=>x+turnoverOf(p),0))} · кеңес ${money(pC)}) · кассаға түскені ${money(pT+pC)} · қалған қарызы ${money(dSum)}`;
   /* card */
   const P=S.patients.find(p=>p.id===sel);$('#pNone').hidden=!!P;$('#pBody').hidden=!P;
   if(P){const s=st.get(P.id);$('#cName').textContent=P.name;$('#cCost').textContent=money(P.treatmentCost);$('#cPaid').textContent=money(s.paidT);
