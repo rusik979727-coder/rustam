@@ -36,7 +36,7 @@ const png2icons = require('png2icons');
     });
     const zip = path.join(out, `Beles-esep-mac-${arch === 'arm64' ? 'M' : 'Intel'}.zip`);
     // -y keeps the framework symlinks intact, which macOS needs.
-    execSync(`cd "${dir}" && zip -qry "${zip}" "Белес есеп.app"`);
-    console.log('built', zip, (fs.statSync(zip).size / 1e6).toFixed(1), 'MB');
+    if (process.platform !== 'darwin') execSync(`cd "${dir}" && zip -qry "${zip}" "Белес есеп.app"`);
+    console.log('built', dir);
   }
 })();

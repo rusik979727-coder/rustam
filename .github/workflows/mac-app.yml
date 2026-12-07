@@ -1,0 +1,43 @@
+name: Mac қосымшасын құрастыру
+
+on:
+  push:
+    paths: ['index.html', 'icon.svg', 'mac/**', '.github/workflows/mac-app.yml']
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install
+        working-directory: mac
+        run: npm ci
+      - name: Build
+        working-directory: mac
+        run: npm run build
+      - name: Ad-hoc sign and zip
+        working-directory: mac/dist
+        run: |
+          rm -f *.zip
+          for dir in *-darwin-*; do
+            app="$dir/Белес есеп.app"
+            codesign --force --deep --sign - "$app"
+            codesign --verify --deep --strict "$app"
+            case "$dir" in *arm64*) name=Beles-esep-mac-M;; *) name=Beles-esep-mac-Intel;; esac
+            ditto -c -k --keepParent "$app" "$name.zip"
+          done
+          ls -lh *.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Beles-esep-mac-M
+          path: mac/dist/Beles-esep-mac-M.zip
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Beles-esep-mac-Intel
+          path: mac/dist/Beles-esep-mac-Intel.zip
+          compression-level: 0
