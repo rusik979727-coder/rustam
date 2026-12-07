@@ -155,7 +155,7 @@ tr.on td{background:var(--soft)}tr.on td:first-child{box-shadow:inset 3px 0 0 va
           <label>Аты-жөні<input name="name" required></label>
           <label>Телефон<input name="phone" type="tel"></label>
           <label>Емдеу бағасы, ₸<input name="cost" type="number" min="0" step="1" placeholder="кейін де қоюға болады"></label>
-          <label>Курс, неше күн<input name="days" type="number" min="1" step="1"></label>
+          <label>Курс, неше күн (жексенбісіз)<input name="days" type="number" min="1" step="1"></label>
           <label>Келген күні<input name="visit" type="date" required></label>
           <p class="sub" style="grid-column:1/-1">Бірінші төлем</p>
           <label>Түрі<select name="kind"><option value="consult">Кеңес</option><option value="treatment">Емдеу</option></select></label>
@@ -331,10 +331,11 @@ const active=p=>$('#pMode').value==='all'||inR(vDate(p))||p.courses.some(overlap
 /* Turnover of a period = money paid in it, by payment date: a course that runs from the end of one month into the next
    puts what was paid at its start into the first month and what was paid at its end into the second. */
 const addDays=(d,n)=>{const x=new Date(d+'T00:00');x.setDate(x.getDate()+n);return ymd(x)};
-const cEnd=c=>+c.days>0?addDays(c.date,+c.days-1):'';
+// Жексенбі — демалыс: курс күндеріне кірмейді
+const cEnd=c=>{let n=+c.days;if(!(n>0)||!c.date)return'';let d=c.date;while(new Date(d+'T00:00').getDay()===0)d=addDays(d,1);while(--n>0){d=addDays(d,1);if(new Date(d+'T00:00').getDay()===0)d=addDays(d,1)}return d};
 const overlaps=c=>{const[a,b]=range(),e=cEnd(c)||c.date;return c.date<=b&&e>=a};
 const lastCourse=p=>p.courses.slice().sort((a,b)=>a.date.localeCompare(b.date)).pop();
-const cSpan=c=>c?fmtD(c.date)+(cEnd(c)?' – '+fmtD(cEnd(c)):'')+(+c.days>0?` (${c.days} күн)`:''):'';
+const cSpan=c=>c?fmtD(c.date)+(cEnd(c)?' – '+fmtD(cEnd(c)):'')+(+c.days>0?` (${c.days} күн, жексенбісіз)`:''):'';
 function turnover(){const ys=S.payments.filter(y=>inR(y.date)),tr=ys.filter(y=>y.kind==='treatment').reduce((a,y)=>a+(+y.amount||0),0),
   cons=ys.filter(y=>y.kind!=='treatment').reduce((a,y)=>a+(+y.amount||0),0);
   const started=S.patients.flatMap(p=>p.courses.filter(c=>inR(c.date)));return{tr,cons,all:tr+cons,nStart:started.length,vStart:started.reduce((a,c)=>a+(+c.amount||0),0)}}
