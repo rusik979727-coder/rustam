@@ -381,12 +381,12 @@ function turnover(){const ys=S.payments.filter(y=>inR(y.date)),tr=ys.filter(y=>y
   cons=ys.filter(y=>y.kind!=='treatment').reduce((a,y)=>a+(+y.amount||0),0);
   const started=S.patients.flatMap(p=>p.courses.filter(c=>inR(c.date))),vStart=started.reduce((a,c)=>a+(+c.amount||0),0),
   nPat=S.patients.filter(p=>p.courses.some(c=>inR(c.date))).length;
-  // Айналым = осы кезеңде кірген (курсы басталған) пациенттердің емдеу бағасы + кеңес ақысы
-  return{tr,cons,cash:tr+cons,all:vStart+cons,nStart:started.length,nPat,vStart}}
+  // Айналым = осы кезеңде қолға түскен ақша (төленген күні бойынша)
+  return{tr,cons,cash:tr+cons,all:tr+cons,nStart:started.length,nPat,vStart}}
 function tiles(el,ys,es,debt,debtNote){const rev=ys.reduce((a,y)=>a+(+y.amount||0),0),exp=es.reduce((a,e)=>a+(+e.amount||0),0);
   const tr=ys.filter(y=>y.kind==='treatment').reduce((a,y)=>a+(+y.amount||0),0);
   const T=turnover(),isAll=$('#pMode').value==='all';
-  el.innerHTML=`<div><span>Айналым</span><b>${money(T.all)}</b><small>${T.nPat} пациент емге кірді: ${money(T.vStart)} · кеңес ${money(T.cons)}</small></div>`+
+  el.innerHTML=`<div><span>Айналым (түскен ақша)</span><b>${money(T.all)}</b><small>емдеу ${money(T.tr)} · кеңес ${money(T.cons)}</small></div>`+
    `<div class="${T.all-exp<0?'neg':''}"><span>Таза пайда</span><b>${money(T.all-exp)}</b><small>айналым − шығын</small></div>`+
    `<div><span>Шығын</span><b>${money(exp)}</b><small>${es.length} жазба</small></div>`+
    `<div><span>Қарыз</span><b>${money(debt)}</b><small>${esc(debtNote)}</small></div>`}
@@ -420,7 +420,7 @@ function render(){
   const nDebt=[...st.values()].filter(x=>x.debt>0).length;
   const AP=S.patients.filter(active),pd=AP.reduce((a,p)=>a+Math.max(0,st.get(p.id).debt),0);
   $('#kPerL').textContent='Кезең: '+perLabel();
-  {const T=turnover();$('#kCash').textContent=$('#pMode').value==='all'?'':`Осы кезеңде қолға түскен ақша: ${money(T.cash)} (емдеу ${money(T.tr)} · кеңес ${money(T.cons)})`}
+  {const T=turnover();$('#kCash').textContent=$('#pMode').value==='all'?'':`Осы кезеңде емге кірді: ${T.nPat} пациент, курстарының жалпы бағасы ${money(T.vStart)}`}
   tiles($('#kPer'),Y,E,pd,$('#pMode').value==='all'?nDebt+' пациенттің қарызы':'осы кезеңдегі '+AP.length+' пациенттің қарызы');
   /* daily */
   const inD={},outD={};Y.forEach(y=>inD[y.date]=(inD[y.date]||0)+(+y.amount||0));E.forEach(e=>outD[e.date]=(outD[e.date]||0)+(+e.amount||0));
