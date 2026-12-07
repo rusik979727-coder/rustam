@@ -253,7 +253,7 @@ body.locked>header,body.locked>main{display:none!important}
   </div>
   <div class="plist">
       <div class="row" style="margin:28px 0 10px;justify-content:space-between">
-        <div class="seg" id="pSeg" role="tablist"><button type="button" data-s="treat" aria-selected="true">Емдегі пациенттер <span id="nTreat"></span></button><button type="button" data-s="consult" aria-selected="false">Тек кеңес <span id="nCons"></span></button><button type="button" data-s="all" aria-selected="false">Барлығы <span id="nAll"></span></button></div>
+        <div class="seg" id="pSeg" role="tablist"><button type="button" data-s="treat" aria-selected="true">Емдегі пациенттер <span id="nTreat"></span></button><button type="button" data-s="consult" aria-selected="false">Кеңес <span id="nCons"></span></button><button type="button" data-s="all" aria-selected="false">Барлығы <span id="nAll"></span></button></div>
         <div class="row"><input id="pSearch" placeholder="Іздеу: аты, телефон" style="width:220px"><label class="row" style="color:var(--ink)"><input type="checkbox" id="pDebtOnly" style="width:20px;min-height:20px"> Қарыздылар</label></div>
       </div>
       <p class="note" id="pPer" style="margin:0 0 6px"></p><div class="scroll"><table class="stack"><thead id="pHead"></thead><tbody id="pT"></tbody></table></div><p id="pSum" style="font-size:16px"></p>
@@ -466,29 +466,31 @@ function render(){
   $('#debtT').innerHTML=debts.length?debts.map(p=>{const s=st.get(p.id);return`<tr class="click" data-p="${esc(p.id)}"><td>${esc(p.name)}${p.phone?`<br><span class="note">${esc(p.phone)}</span>`:''}</td><td class="n">${money(p.treatmentCost)}</td><td class="n paid">${money(s.paidT)}</td><td class="n debt">${money(s.debt)}</td></tr>`}).join(''):'<tr><td colspan="4" class="empty">Қарыз жоқ</td></tr>';
   /* patients list */
   const q=$('#pSearch').value.trim().toLowerCase(),only=$('#pDebtOnly').checked;
-  const AP2=S.patients.filter(active),T=AP2.filter(isTreat),C=AP2.filter(p=>!isTreat(p));
+  const isAll=$('#pMode').value==='all',consIn=p=>S.payments.filter(y=>y.patientId===p.id&&y.kind==='consult'&&(isAll||inR(y.date)));
+  // «Кеңес» тізімі: осы кезеңде кеңеске төлегендердің бәрі (кейін емге кірсе де) және тек кеңеске келгендер
+  const AP2=S.patients.filter(active),T=AP2.filter(isTreat),C=AP2.filter(p=>!isTreat(p)||consIn(p).length>0);
   $('#nTreat').textContent=T.length;$('#nCons').textContent=C.length;$('#nAll').textContent=AP2.length;$('#pPer').textContent=$('#pMode').value==='all'?'Барлық уақыт':'Кезең: '+perLabel()+' (жоғарыдан өзгертіледі)';
   $$('#pSeg button').forEach(b=>b.setAttribute('aria-selected',b.dataset.s===seg));
   const base=seg==='treat'?T:seg==='consult'?C:AP2;
-  const inP=(p,k)=>S.payments.filter(y=>y.patientId===p.id&&(!k||y.kind===k)&&inR(y.date)).reduce((a,y)=>a+(+y.amount||0),0),isAll=$('#pMode').value==='all';
+  const inP=(p,k)=>S.payments.filter(y=>y.patientId===p.id&&(!k||y.kind===k)&&inR(y.date)).reduce((a,y)=>a+(+y.amount||0),0);
   const PL=base.filter(p=>(!q||(p.name+' '+(p.phone||'')).toLowerCase().includes(q))&&(!only||st.get(p.id).debt>0))
     .sort((x,y)=>{const k=p=>[vDate(p),st.get(p.id).last||''].sort().pop();return k(y).localeCompare(k(x))||(+y.createdAt||0)-(+x.createdAt||0)});
   const nm=p=>`<td>${p.complaint?`<span class="warnc" title="${esc(p.complaint)}">⚠ </span>`:''}${esc(p.name)}${p.phone?`<br><span class="note">${esc(p.phone)}</span>`:''}</td>`,tr=p=>`<tr class="click${p.id===sel?' on':''}" data-p="${esc(p.id)}">`;
   const dbt=s=>`<td class="n ${s.debt>0?'debt':''}">${s.debt>0?money(s.debt):s.debt<0?'артық '+money(-s.debt):''}</td>`;
   const cons=s=>s.ys.filter(y=>y.kind==='consult'),cSum=s=>cons(s).reduce((a,y)=>a+(+y.amount||0),0);
   let H,row;
-  if(seg==='treat'){H=['Пациент','Келген күні','Курс мерзімі','Соңғы төлем','<n>Емдеу бағасы',...(isAll?[]:['<n>Осы кезеңде төледі']),'<n>Барлығы төленді','<n>Қарыз'];
-    row=p=>{const s=st.get(p.id);return tr(p)+nm(p)+`<td>${fmtD(vDate(p))}</td><td>${cSpan(lastCourse(p))||fmtD(tStart(p))}${p.courses.length>1?`<br><span class="note">${p.courses.length} курс</span>`:''}</td><td>${fmtD(s.last)}</td><td class="n">${money(p.treatmentCost)}</td>${isAll?'':`<td class="n paid"><b>${money(inP(p,'treatment'))}</b></td>`}<td class="n paid">${money(s.paidT)}</td>`+dbt(s)+'</tr>'}}
-  else if(seg==='consult'){H=['Пациент','Келген күні','Кеңес төлеген күні','Тәсіл','<n>Кеңес ақысы'];
-    row=p=>{const s=st.get(p.id),c=cons(s);return tr(p)+nm(p)+`<td>${fmtD(vDate(p))}</td><td>${c.map(y=>fmtD(y.date)).join(', ')||'<span class="debt">төленбеген</span>'}</td><td>${esc([...new Set(c.map(y=>y.method))].join(', '))}</td><td class="n paid">${c.length?money(cSum(s)):''}</td></tr>`}}
+  if(seg==='treat'){H=['Пациент','Келген күні','Курс мерзімі','Соңғы төлем','<n>Кеңес ақысы','<n>Емдеу бағасы',...(isAll?[]:['<n>Емдеуге осы кезеңде төледі']),'<n>Емдеуге барлығы төленді','<n>Қарыз'];
+    row=p=>{const s=st.get(p.id);return tr(p)+nm(p)+`<td>${fmtD(vDate(p))}</td><td>${cSpan(lastCourse(p))||fmtD(tStart(p))}${p.courses.length>1?`<br><span class="note">${p.courses.length} курс</span>`:''}</td><td>${fmtD(s.last)}</td><td class="n paid">${(isAll?cSum(s):inP(p,'consult'))?money(isAll?cSum(s):inP(p,'consult')):''}</td><td class="n">${money(p.treatmentCost)}</td>${isAll?'':`<td class="n paid"><b>${money(inP(p,'treatment'))}</b></td>`}<td class="n paid">${money(s.paidT)}</td>`+dbt(s)+'</tr>'}}
+  else if(seg==='consult'){H=['Пациент','Келген күні','Кеңес төлеген күні','Тәсіл','Кейін','<n>Кеңес ақысы'];
+    row=p=>{const c=consIn(p),v=c.reduce((a,y)=>a+(+y.amount||0),0);return tr(p)+nm(p)+`<td>${fmtD(vDate(p))}</td><td>${c.map(y=>fmtD(y.date)).join(', ')||'<span class="debt">төленбеген</span>'}</td><td>${esc([...new Set(c.map(y=>y.method))].join(', '))}</td><td>${isTreat(p)?'<span class="pill t">Емге кірді</span>':'<span class="pill">Тек кеңес</span>'}</td><td class="n paid">${c.length?money(v):''}</td></tr>`}}
   else{H=['Пациент','Түрі','Келген күні','Соңғы төлем',...(isAll?[]:['<n>Осы кезеңде төледі']),'<n>Барлық төлем','<n>Қарыз'];
     row=p=>{const s=st.get(p.id);return tr(p)+nm(p)+`<td>${isTreat(p)?'<span class="pill t">Емдеуде</span>':'<span class="pill">Кеңес</span>'}</td><td>${fmtD(vDate(p))}</td><td>${fmtD(s.last)}</td>${isAll?'':`<td class="n paid"><b>${money(inP(p))}</b></td>`}<td class="n paid">${money(s.paidAll)}</td>`+dbt(s)+'</tr>'}}
   $('#pHead').innerHTML='<tr>'+H.map(h=>h.startsWith('<n>')?`<th class="n">${h.slice(3)}</th>`:`<th>${h}</th>`).join('')+'</tr>';
   $$('#pT td[data-l]').forEach(c=>delete c.dataset.l);
-  $('#pT').innerHTML=PL.length?PL.map(row).join(''):`<tr><td colspan="${H.length}" class="empty">${seg==='consult'?'Тек кеңеске келген пациент жоқ.':seg==='treat'?'Емдегі пациент жоқ. Карточкада емдеу бағасын қойсаңыз, пациент осында ауысады.':'Пациент жоқ. Жоғарыдағы формадан қосыңыз.'}</td></tr>`;
+  $('#pT').innerHTML=PL.length?PL.map(row).join(''):`<tr><td colspan="${H.length}" class="empty">${seg==='consult'?'Бұл кезеңде кеңеске келген пациент жоқ.':seg==='treat'?'Емдегі пациент жоқ. Карточкада емдеу бағасын қойсаңыз, пациент осында ауысады.':'Пациент жоқ. Жоғарыдағы формадан қосыңыз.'}</td></tr>`;
   const sumF=a=>a.reduce((x,p)=>x+st.get(p.id).paidAll,0);
   const dSum=PL.reduce((x,p)=>x+Math.max(0,st.get(p.id).debt),0),pT=PL.reduce((x,p)=>x+inP(p,'treatment'),0),pC=PL.reduce((x,p)=>x+inP(p,'consult'),0);
-  $('#pSum').innerHTML=!PL.length?'':seg==='consult'?`<b>${PL.length} пациент</b> · кеңес ақысы ${money(isAll?PL.reduce((x,p)=>x+cSum(st.get(p.id)),0):pC)}`:
+  $('#pSum').innerHTML=!PL.length?'':seg==='consult'?`<b>${PL.length} пациент кеңеске келді</b> (${PL.filter(isTreat).length} — емге кірді, ${PL.filter(p=>!isTreat(p)).length} — тек кеңес) · кеңес ақысы ${money(PL.reduce((x,p)=>x+consIn(p).reduce((a,y)=>a+(+y.amount||0),0),0))}`:
     isAll?`<b>${PL.length} пациент</b> · емдеу бағасы ${money(PL.reduce((x,p)=>x+(+p.treatmentCost||0),0))} · төленді ${money(PL.reduce((x,p)=>x+st.get(p.id).paidAll,0))} · қарыз ${money(dSum)}`:
     `<b>${PL.length} пациент · осы кезеңде түскені ${money(pT+pC)}</b> (емдеу ${money(pT)} · кеңес ${money(pC)}) · қалған қарызы ${money(dSum)}`;
   /* card */
