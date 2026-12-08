@@ -46,6 +46,8 @@ svg.ill{position:absolute;left:0;top:0;width:1080px;height:1920px;overflow:visib
     <defs>
       <radialGradient id="gl"><stop offset="0" stop-color="#E5484D" stop-opacity=".6"/><stop offset=".55" stop-color="#E5484D" stop-opacity=".18"/><stop offset="1" stop-color="#E5484D" stop-opacity="0"/></radialGradient>
       <radialGradient id="tealglow"><stop offset="0" stop-color="#22AAB1" stop-opacity=".7"/><stop offset="1" stop-color="#22AAB1" stop-opacity="0"/></radialGradient>
+      <linearGradient id="skin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A5272"/><stop offset="1" stop-color="#122C43"/></linearGradient>
+      <filter id="blur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="18"/></filter>
       <linearGradient id="tg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22AAB1"/><stop offset="1" stop-color="#10696E"/></linearGradient>
       <symbol id="ix" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#E5484D" stroke="#fff" stroke-width="4"/><path d="M21 21L43 43M43 21L21 43" stroke="#fff" stroke-width="8" stroke-linecap="round"/></symbol>
       <symbol id="iok" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#2BB673" stroke="#fff" stroke-width="4"/><path d="M19 33L28 42L46 23" stroke="#fff" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
@@ -63,14 +65,14 @@ svg.ill{position:absolute;left:0;top:0;width:1080px;height:1920px;overflow:visib
   <div class="scene" id="s0">
     <div id="h1" class="abs" style="left:0;width:1080px;top:290px;text-align:center;font-weight:900;font-size:168px;letter-spacing:4px">ГРЫЖА:</div>
     <div id="h2" class="abs" style="left:0;width:1080px;top:490px;display:flex;justify-content:center;align-items:center;gap:26px;font-weight:900;font-size:108px;color:#E5484D">3 ҚАТЕЛІК <svg width="120" height="120"><use href="#ix"/></svg></div>
-    <svg class="ill"><g id="sp0"></g></svg>
+    <svg class="ill"><g id="z0"></g></svg>
   </div>
 
   <!-- MISTAKE 1 -->
   <div class="scene" id="s1">
     <div class="title"><div class="badge">1<svg><use href="#ix"/></svg></div><div class="ttl"><small>1-ҚАТЕЛІК</small>Тек дәрі ішу</div></div>
     <svg class="ill">
-      <g id="sp1"></g>
+      <g id="z1"></g>
       <g id="mag" opacity="0"><circle r="95" fill="none" stroke="#122C43" stroke-width="14"/><circle r="95" fill="rgba(229,72,77,.08)"/><path d="M67 67L130 130" stroke="#122C43" stroke-width="26" stroke-linecap="round"/></g>
       <g id="pill"><g transform="rotate(-30)"><rect x="-95" y="-38" width="190" height="76" rx="38" fill="#fff" stroke="#122C43" stroke-width="8"/><path d="M0 -38H57A38 38 0 0 1 57 38H0Z" fill="url(#tg)"/><rect x="-95" y="-38" width="190" height="76" rx="38" fill="none" stroke="#122C43" stroke-width="8"/><rect x="-70" y="-24" width="50" height="10" rx="5" fill="#122C43" opacity=".12"/></g></g>
     </svg>
@@ -84,10 +86,10 @@ svg.ill{position:absolute;left:0;top:0;width:1080px;height:1920px;overflow:visib
     <div class="card" id="k1"><svg viewBox="0 0 120 110"><rect x="10" y="35" width="18" height="40" rx="6" fill="#122C43"/><rect x="26" y="25" width="20" height="60" rx="7" fill="url(#tg)"/><rect x="44" y="50" width="32" height="10" rx="5" fill="#122C43"/><rect x="74" y="25" width="20" height="60" rx="7" fill="url(#tg)"/><rect x="92" y="35" width="18" height="40" rx="6" fill="#122C43"/></svg>Жаттығу</div>
     <div class="card" id="k2"><svg viewBox="0 0 120 110"><g fill="url(#tg)"><rect x="18" y="48" width="58" height="46" rx="18"/><rect x="18" y="16" width="12" height="44" rx="6"/><rect x="32" y="10" width="12" height="48" rx="6"/><rect x="46" y="12" width="12" height="46" rx="6"/><rect x="60" y="20" width="12" height="40" rx="6"/><rect x="66" y="56" width="40" height="13" rx="6.5" transform="rotate(-35 70 62)"/></g><path d="M8 102H112" stroke="#122C43" stroke-width="7" stroke-linecap="round"/><path d="M84 14q8 6 0 12M96 10q10 9 0 18" stroke="#122C43" stroke-width="5" fill="none" stroke-linecap="round"/></svg>Массаж</div>
     <svg class="ill">
+      <g id="z2"></g>
       <path id="ar1" d="M290 690 C 300 860, 420 960, 500 990" fill="none" stroke="#122C43" stroke-width="10" stroke-linecap="round" stroke-dasharray="18 18"/>
       <path id="ar2" d="M790 690 C 780 860, 680 960, 600 990" fill="none" stroke="#122C43" stroke-width="10" stroke-linecap="round" stroke-dasharray="18 18"/>
-      <g id="sp2"></g>
-      <g id="warn" opacity="0"><use href="#iwarn" x="-55" y="-55" width="110" height="110"/></g>
+            <g id="warn" opacity="0"><use href="#iwarn" x="-55" y="-55" width="110" height="110"/></g>
     </svg>
     <div class="chip red" id="c2a"><svg><use href="#ix"/></svg>Грыжа үлкеюі мүмкін!</div>
   </div>
@@ -184,6 +186,51 @@ function setSpine(sp, {x, y, s=1, o=1, bulge=1, pain=0, t=0}) {
   sp.glow.setAttribute('opacity', pain*pulse);
   sp.glow.setAttribute('r', 120 + 40*bulge*pulse);
   sp.pinch.setAttribute('opacity', pain*.9);
+}
+// ===== Person silhouette (side view, facing right; feet at y=1000) =====
+const BODY = 'M-20 122 C-30 150,-55 170,-62 200 C-72 250,-70 330,-58 400 C-50 440,-42 470,-50 510 C-62 545,-78 580,-70 620 C-64 650,-48 670,-42 700 L-44 820 C-48 880,-50 940,-40 985 L52 1000 L50 978 C30 960,22 900,20 840 C18 790,30 740,34 690 C40 640,46 590,44 545 C50 500,60 450,56 400 C52 350,64 300,58 255 C55 215,42 175,28 150 L26 122 Z';
+const ARM_DOWN = [[4,190],[-8,300],[0,400],[16,515]], ARM_BACK = [[4,190],[-6,300],[-100,400],[-46,468]];
+function buildPerson(g) {
+  g.innerHTML = `<path d="${BODY}" fill="url(#skin)"/>
+    <circle cx="16" cy="70" r="52" fill="url(#skin)"/>
+    <path d="M-16 160 C-36 250,-40 380,-28 470 C-26 520,-40 560,-46 595" stroke="#7FD0D5" stroke-width="10" stroke-dasharray="1 16" stroke-linecap="round" fill="none" opacity=".9"/>
+    <circle class="pglow" cx="-28" cy="470" r="95" fill="url(#gl)"/>
+    <circle class="pdot" cx="-28" cy="470" r="13" fill="#E5484D"/>
+    <path class="parm" stroke="#3B6A8E" stroke-width="40" stroke-linecap="round" fill="none"/>`;
+  return {g, glow:g.querySelector('.pglow'), dot:g.querySelector('.pdot'), arm:g.querySelector('.parm')};
+}
+let ZN = 0;
+function buildZoom(g) {
+  const n = ZN++;
+  g.innerHTML = `<g class="person"></g><path class="cone" fill="#22AAB1" opacity=".14"/>
+    <g class="zgrp"><circle class="zsh" fill="#122C43" opacity=".16" filter="url(#blur)"/><circle class="zbg" fill="#fff"/>
+    <clipPath id="zc${n}"><circle class="zcc"/></clipPath><g clip-path="url(#zc${n})"><g class="zsp"></g></g>
+    <circle class="zring" fill="none" stroke="url(#tg)" stroke-width="10"/>
+    <g class="zlab"><rect x="-190" y="-34" width="380" height="68" rx="34" fill="#122C43"/><text y="12" text-anchor="middle" font-family="Montserrat" font-weight="800" font-size="32" fill="#fff" letter-spacing="2">БЕЛ ОМЫРТҚАСЫ</text></g></g>`;
+  const q = c => g.querySelector(c);
+  return {g, p: buildPerson(q('.person')), sp: buildSpine(q('.zsp')), cone:q('.cone'), grp:q('.zgrp'),
+          circles:[q('.zsh'), q('.zbg'), q('.zcc'), q('.zring')], lab:q('.zlab')};
+}
+function setZoom(z, o) {
+  const {px, py, ps, po=1, cx, cy, r, ss, zk=1, zo=1, bulge=1, pain=0, t=0} = o;
+  const P = z.p;
+  P.g.setAttribute('transform', `translate(${px},${py}) scale(${ps})`); P.g.setAttribute('opacity', po);
+  const pulse = .65 + .35*Math.sin(t*9);
+  P.glow.setAttribute('opacity', pain*pulse); P.glow.setAttribute('r', 80 + 30*pulse*bulge);
+  P.dot.setAttribute('opacity', .35 + .65*pain);
+  const h = eio(clamp(pain*1.4 - .2));
+  const A = ARM_DOWN.map((p,i) => [lerp(p[0], ARM_BACK[i][0], h), lerp(p[1], ARM_BACK[i][1], h)]);
+  P.arm.setAttribute('d', `M${A[0]} C${A[1]} ${A[2]} ${A[3]}`);
+  const gx = px - 28*ps, gy = py + 470*ps, rr = r*zk;
+  const d = Math.hypot(cx-gx, cy-gy), th = Math.atan2(cy-gy, cx-gx), al = Math.asin(Math.min(1, rr/d)), L = Math.sqrt(Math.max(0, d*d - rr*rr));
+  const T1 = [gx + L*Math.cos(th-al), gy + L*Math.sin(th-al)], T2 = [gx + L*Math.cos(th+al), gy + L*Math.sin(th+al)];
+  z.cone.setAttribute('d', `M${gx} ${gy} L${T1} L${T2} Z`); z.cone.setAttribute('opacity', .14*zo*po);
+  z.grp.setAttribute('transform', `translate(${cx},${cy}) scale(${zk}) translate(${-cx},${-cy})`); z.grp.setAttribute('opacity', zo);
+  z.circles.forEach((c,i) => { c.setAttribute('cx', cx); c.setAttribute('cy', cy + (i===0 ? 14 : 0)); c.setAttribute('r', r); });
+  z.lab.setAttribute('transform', `translate(${cx},${cy + r})`);
+  const sx = cx + 45*ss, sy = cy - 296*ss;
+  setSpine(z.sp, {x:sx, y:sy, s:ss, o:1, bulge, pain, t});
+  return herniaAt(z.sp, sx, sy, ss);
 }
 // screen position of hernia for a spine placed at (x,y,s)
 const herniaAt = (sp, x, y, s) => [x + sp.px*s, y + sp.py*s];
@@ -285,7 +332,7 @@ function sceneAlpha(t, i) {
 }
 
 // ===== Build =====
-const sp0 = buildSpine($('sp0')), sp1 = buildSpine($('sp1')), sp2 = buildSpine($('sp2')), sp4 = buildSpine($('sp4'));
+const z0 = buildZoom($('z0')), z1 = buildZoom($('z1')), z2 = buildZoom($('z2')), sp4 = buildSpine($('sp4'));
 const fW = buildFig($('figW')), fR = buildFig($('figR'));
 
 function render(t) {
@@ -323,43 +370,45 @@ const SCENES = [
     const a = popIn(τ, 0, .45); $('h1').style.opacity = a.o; $('h1').style.transform = `scale(${a.s})`;
     const b = popIn(τ, 2.85, .45); $('h2').style.opacity = b.o; $('h2').style.transform = `scale(${b.s}) rotate(${Math.sin(τ*14)*1.2*pr(τ,2.85,3.3)*(1-pr(τ,3.7,4.1))}deg)`;
     const k = eo(pr(τ, .2, .8));
-    setSpine(sp0, {x:590, y:lerp(780, 690, k), s:1.0, o:k, bulge:1 + .12*Math.sin(τ*9), pain:pr(τ,.6,1), t});
+    const zk = popIn(τ, 1.0, .5);
+    setZoom(z0, {px:200, py:lerp(670, 620, k), ps:.74, po:k, cx:700, cy:960, r:290, ss:.74, zk:zk.s, zo:zk.o, bulge:1 + .12*Math.sin(τ*9), pain:pr(τ,.6,1), t});
   },
   // MISTAKE 1
   (τ, t, D) => {
     titleIn('s1', τ);
-    const X=400, Y=560, S=.98;
-    const k = eo(pr(τ, .15, .7));
+        const k = eo(pr(τ, .15, .7));
     const relief = pr(τ, 3.9, 4.6), back2 = pr(τ, 5.6, 6.3);
     const pain = 1 - relief + back2;
-    setSpine(sp1, {x:X, y:Y + (1-k)*60, s:S, o:k, bulge:1, pain, t});
+    const zk = popIn(τ, .5, .5);
+    const [hx, hy] = setZoom(z1, {px:200, py:470 + (1-k)*60, ps:.74, po:k, cx:690, cy:830, r:270, ss:.68, zk:zk.s, zo:zk.o, bulge:1, pain, t});
     // pill
     const pf = pr(τ, 1.8, 2.35);
-    const land = [760, 720];
-    let py = lerp(420, land[1], pf*pf);
+    const land = [925, 535];
+    let py = lerp(300, land[1], pf*pf);
     if (τ > 2.35) py = land[1] - Math.abs(Math.sin((τ-2.35)*9)) * 50 * Math.exp(-(τ-2.35)*5);
     const fade = 1 - pr(τ, 3.8, 4.3);
     const pill = $('pill');
     pill.setAttribute('transform', `translate(${land[0]},${py}) rotate(${lerp(-80,0,eo(pf))}) scale(${lerp(1,.2,pr(τ,3.8,4.3))})`);
     pill.setAttribute('opacity', clamp(pr(τ, 1.8, 2.0)) * fade);
     // relief ring
-    const [hx, hy] = herniaAt(sp1, X, Y, S);
-    // chips
-    const c1 = popIn(τ, 4.3), c1o = 1 - pr(τ, 5.6, 5.9);
-    place($('c1a'), 760, 760, c1.s, c1.o*c1o);
+        // chips
+    const c1 = popIn(τ, 4.3), c1o = 1 - pr(τ, 5.1, 5.4);
+    place($('c1a'), 560, 1240, c1.s, c1.o*c1o);
     const m = popIn(τ, 5.1, .5);
     const mag = $('mag');
-    mag.setAttribute('transform', `translate(${hx},${hy}) scale(${m.s})`); mag.setAttribute('opacity', m.o);
+    mag.setAttribute('transform', `translate(${hx},${hy}) scale(${m.s*.8})`); mag.setAttribute('opacity', m.o);
     const c2 = popIn(τ, 5.4);
-    place($('c1b'), 770, 1120, c2.s, c2.o, Math.sin(τ*12)*2*pr(τ,5.4,5.8)*(1-pr(τ,6,6.4)));
+    place($('c1b'), 560, 1240, c2.s, c2.o, Math.sin(τ*12)*2*pr(τ,5.4,5.8)*(1-pr(τ,6,6.4)));
   },
   // MISTAKE 2
   (τ, t, D) => {
     titleIn('s2', τ);
-    const X=600, Y=735, S=.8;
-    const k = eo(pr(τ, .2, .7));
+        const k = eo(pr(τ, .2, .7));
     const grow = eio(pr(τ, 5.6, 7.6));
-    setSpine(sp2, {x:X, y:Y + (1-k)*60, s:S, o:k, bulge:1 + grow*1.0 + .06*Math.sin(τ*8)*grow, pain:.25 + grow*.75, t});
+    const zk = popIn(τ, .5, .5);
+    const [hx, hy] = setZoom(z2, {px:170, py:700 + (1-k)*60, ps:.62, po:k, cx:680, cy:1010, r:240, ss:.6, zk:zk.s, zo:zk.o, bulge:1 + grow*1.0 + .06*Math.sin(τ*8)*grow, pain:.25 + grow*.75, t});
+    $('ar1').setAttribute('d', `M290 700 C300 880,480 1000,${hx-34} ${hy}`);
+    $('ar2').setAttribute('d', `M790 700 C800 860,${hx+70} ${hy-140},${hx+28} ${hy-18}`);
     const k1 = popIn(τ, 3.0), k2 = popIn(τ, 4.3);
     const bob = a => Math.sin(τ*3 + a)*6;
     place($('k1'), 290, 585 + bob(0), k1.s, k1.o, -4); place($('k2'), 790, 585 + bob(1.5), k2.s, k2.o, 4);
@@ -368,12 +417,11 @@ const SCENES = [
       p.setAttribute('opacity', x > 0 ? 1 : 0);
       p.setAttribute('stroke-dasharray', `${L*x} ${L}`);
     }
-    const [hx, hy] = herniaAt(sp2, X, Y, S);
-    const w = popIn(τ, 6.6);
+        const w = popIn(τ, 6.6);
     $('warn').setAttribute('transform', `translate(${hx - 150},${hy - 10}) scale(${w.s * (1 + .08*Math.sin(τ*10))})`);
     $('warn').setAttribute('opacity', w.o);
     const c = popIn(τ, 7.0);
-    place($('c2a'), 540, 1300, c.s, c.o);
+    place($('c2a'), 560, 1335, c.s, c.o);
   },
   // MISTAKE 3
   (τ, t, D) => {
