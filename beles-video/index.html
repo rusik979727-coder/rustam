@@ -244,14 +244,14 @@ function liftCycle(u, A, B, L, boxGround) {
 
 // ===== Subtitles =====
 const SUBS = [];
-for (const [a, b, text] of TL.subs) {
+for (const [a, b, text, times] of TL.subs) {
   const raw = text.split(/\s+/);
   const words = [];
   for (const w of raw) { if (w === '—' && words.length) words[words.length-1] += ' —'; else words.push(w); }
   const weights = words.map(w => w.replace(/[^\p{L}\p{N}]/gu,'').length + 2 + (/[.!?]$/.test(w) ? 3 : /[,—]$/.test(w) ? 1.5 : 0));
   const total = weights.reduce((s,x)=>s+x, 0);
   let acc = 0; const seg = {a, b, words:[]};
-  words.forEach((w,i) => { seg.words.push({w, t: a + (b-a)*acc/total, chunk: 0}); acc += weights[i]; });
+  words.forEach((w,i) => { seg.words.push({w, t: times ? times[i] : a + (b-a)*acc/total, chunk: 0}); acc += weights[i]; });
   // chunk: max 3 words, break after sentence punctuation
   let c = 0, n = 0;
   seg.words.forEach((w,i) => { w.chunk = c; n++; if (n >= 3 || /[.!?,]$/.test(w.w)) { c++; n = 0; } });
@@ -294,7 +294,8 @@ function render(t) {
   $('b2').style.transform = `translate(${-380 + 50*Math.cos(t*.3)}px,${1250 + 40*Math.sin(t*.45)}px)`;
   // header
   const hk = pr(t, 0, .5);
-  $('header').style.opacity = hk; $('header').style.transform = `translateY(${(1-eo(hk))*-30}px)`;
+  const lp = TL.logoPulse ? Math.sin(Math.PI*pr(t, TL.logoPulse, TL.logoPulse+.6)) : 0;
+  $('header').style.opacity = hk; $('header').style.transform = `translateY(${(1-eo(hk))*-30}px) scale(${1 + .18*lp})`;
   document.querySelectorAll('.step i').forEach((el, k) => { const [a,b] = TL.scenes[k+1]; el.style.width = (pr(t, a, b)*100) + '%'; });
   $('steps').style.opacity = hk * (1 - pr(t, TL.scenes[4][0], TL.scenes[4][0]+.4)*.0);
 
@@ -320,7 +321,7 @@ const SCENES = [
   // HOOK
   (τ, t, D) => {
     const a = popIn(τ, 0, .45); $('h1').style.opacity = a.o; $('h1').style.transform = `scale(${a.s})`;
-    const b = popIn(τ, .35, .45); $('h2').style.opacity = b.o; $('h2').style.transform = `scale(${b.s}) rotate(${Math.sin(τ*14)*1.2*pr(τ,.35,.8)*(1-pr(τ,1.2,1.6))}deg)`;
+    const b = popIn(τ, 2.85, .45); $('h2').style.opacity = b.o; $('h2').style.transform = `scale(${b.s}) rotate(${Math.sin(τ*14)*1.2*pr(τ,2.85,3.3)*(1-pr(τ,3.7,4.1))}deg)`;
     const k = eo(pr(τ, .2, .8));
     setSpine(sp0, {x:590, y:lerp(780, 690, k), s:1.0, o:k, bulge:1 + .12*Math.sin(τ*9), pain:pr(τ,.6,1), t});
   },
@@ -329,60 +330,60 @@ const SCENES = [
     titleIn('s1', τ);
     const X=400, Y=560, S=.98;
     const k = eo(pr(τ, .15, .7));
-    const relief = pr(τ, 1.6, 2.4), back2 = pr(τ, 4.4, 5.2);
+    const relief = pr(τ, 3.9, 4.6), back2 = pr(τ, 5.6, 6.3);
     const pain = 1 - relief + back2;
     setSpine(sp1, {x:X, y:Y + (1-k)*60, s:S, o:k, bulge:1, pain, t});
     // pill
-    const pf = pr(τ, .8, 1.35);
+    const pf = pr(τ, 1.8, 2.35);
     const land = [760, 720];
-    let py = lerp(-200, land[1], pf*pf);
-    if (τ > 1.35) py = land[1] - Math.abs(Math.sin((τ-1.35)*9)) * 50 * Math.exp(-(τ-1.35)*5);
-    const fade = 1 - pr(τ, 2.0, 2.5);
+    let py = lerp(420, land[1], pf*pf);
+    if (τ > 2.35) py = land[1] - Math.abs(Math.sin((τ-2.35)*9)) * 50 * Math.exp(-(τ-2.35)*5);
+    const fade = 1 - pr(τ, 3.8, 4.3);
     const pill = $('pill');
-    pill.setAttribute('transform', `translate(${land[0]},${py}) rotate(${lerp(-80,0,eo(pf))}) scale(${lerp(1,.2,pr(τ,2.0,2.5))})`);
-    pill.setAttribute('opacity', τ < .8 ? 0 : fade);
+    pill.setAttribute('transform', `translate(${land[0]},${py}) rotate(${lerp(-80,0,eo(pf))}) scale(${lerp(1,.2,pr(τ,3.8,4.3))})`);
+    pill.setAttribute('opacity', clamp(pr(τ, 1.8, 2.0)) * fade);
     // relief ring
     const [hx, hy] = herniaAt(sp1, X, Y, S);
     // chips
-    const c1 = popIn(τ, 2.1), c1o = 1 - pr(τ, 4.2, 4.5);
+    const c1 = popIn(τ, 4.3), c1o = 1 - pr(τ, 5.6, 5.9);
     place($('c1a'), 760, 760, c1.s, c1.o*c1o);
-    const m = popIn(τ, 3.5, .5);
+    const m = popIn(τ, 5.1, .5);
     const mag = $('mag');
     mag.setAttribute('transform', `translate(${hx},${hy}) scale(${m.s})`); mag.setAttribute('opacity', m.o);
-    const c2 = popIn(τ, 4.0);
-    place($('c1b'), 770, 1120, c2.s, c2.o, Math.sin(τ*12)*2*pr(τ,4,4.4)*(1-pr(τ,4.6,5)));
+    const c2 = popIn(τ, 5.4);
+    place($('c1b'), 770, 1120, c2.s, c2.o, Math.sin(τ*12)*2*pr(τ,5.4,5.8)*(1-pr(τ,6,6.4)));
   },
   // MISTAKE 2
   (τ, t, D) => {
     titleIn('s2', τ);
     const X=600, Y=735, S=.8;
     const k = eo(pr(τ, .2, .7));
-    const grow = eio(pr(τ, 2.4, 4.6));
+    const grow = eio(pr(τ, 5.6, 7.6));
     setSpine(sp2, {x:X, y:Y + (1-k)*60, s:S, o:k, bulge:1 + grow*1.0 + .06*Math.sin(τ*8)*grow, pain:.25 + grow*.75, t});
-    const k1 = popIn(τ, .7), k2 = popIn(τ, 1.0);
+    const k1 = popIn(τ, 3.0), k2 = popIn(τ, 4.3);
     const bob = a => Math.sin(τ*3 + a)*6;
     place($('k1'), 290, 585 + bob(0), k1.s, k1.o, -4); place($('k2'), 790, 585 + bob(1.5), k2.s, k2.o, 4);
-    for (const [id, t0] of [['ar1', 1.4], ['ar2', 1.7]]) {
+    for (const [id, t0] of [['ar1', 3.4], ['ar2', 4.7]]) {
       const p = $(id), L = p.getTotalLength(), x = eo(pr(τ, t0, t0 + .7));
       p.setAttribute('opacity', x > 0 ? 1 : 0);
       p.setAttribute('stroke-dasharray', `${L*x} ${L}`);
     }
     const [hx, hy] = herniaAt(sp2, X, Y, S);
-    const w = popIn(τ, 3.6);
+    const w = popIn(τ, 6.6);
     $('warn').setAttribute('transform', `translate(${hx - 150},${hy - 10}) scale(${w.s * (1 + .08*Math.sin(τ*10))})`);
     $('warn').setAttribute('opacity', w.o);
-    const c = popIn(τ, 4.3);
+    const c = popIn(τ, 7.0);
     place($('c2a'), 540, 1300, c.s, c.o);
   },
   // MISTAKE 3
   (τ, t, D) => {
     titleIn('s3', τ);
     const S = 1.35, GY = 1170, y = GY - 205*S;
-    const split = eio(pr(τ, 3.0, 3.7));
+    const split = eio(pr(τ, 2.3, 3.0));
     const wx = lerp(420, 200, split);
     const kW = eo(pr(τ, .2, .7));
     fW.g.setAttribute('transform', `translate(${wx},${y + (1-kW)*50}) scale(${S})`); fW.g.setAttribute('opacity', kW);
-    const uW = τ < .8 ? 0 : ((τ - .8) / 3.2) % 1;
+    const uW = τ < 1.2 ? 0 : ((τ - 1.2) / 3.0) % 1;
     const w = liftCycle(uW, STAND, W_BENT, W_LIFT, [160,165]);
     setFig(fW, w.P);
     fW.box.setAttribute('opacity', w.boxO);
@@ -390,9 +391,9 @@ const SCENES = [
     fW.glow.setAttribute('opacity', flash * .45);
     fW.torso.setAttribute('stroke', w.bending > .5 ? C.red : C.navy);
     // right figure
-    const kR = eo(pr(τ, 3.3, 3.9));
+    const kR = eo(pr(τ, 2.6, 3.1));
     fR.g.setAttribute('transform', `translate(${700},${y + (1-kR)*50}) scale(${S})`); fR.g.setAttribute('opacity', kR);
-    const uR = τ < 3.9 ? 0 : ((τ - 3.9) / 3.2) % 1;
+    const uR = τ < 3.0 ? 0 : ((τ - 3.0) / 2.6) % 1;
     const r = liftCycle(uR, R_STAND, R_SQUAT, R_LIFT, [95,165]);
     setFig(fR, r.P);
     fR.box.setAttribute('opacity', r.boxO);
@@ -401,7 +402,7 @@ const SCENES = [
     fR.torso.setAttribute('stroke', C.navy);
     const ca = popIn(τ, .9);
     place($('c3a'), wx + 70, GY + 95, ca.s, ca.o);
-    const cb = popIn(τ, 4.0);
+    const cb = popIn(τ, 3.1);
     place($('c3b'), 740, GY + 95, cb.s, cb.o);
   },
   // CTA
@@ -413,14 +414,14 @@ const SCENES = [
     const sy = 400 + ((τ*0.8) % 1) * 440;
     $('scan').setAttribute('transform', `translate(0,${sy})`);
     $('scan').setAttribute('opacity', Math.sin(Math.PI*((τ*0.8)%1)));
-    const tx = pr(τ, .6, 1.1);
+    const tx = pr(τ, 1.9, 2.4);
     $('ctaText').style.opacity = tx; $('ctaText').style.transform = `translateY(${(1-eo(tx))*40}px)`;
-    const b = popIn(τ, 2.2, .5);
-    const pulse = τ > 2.8 ? 1 + .045*Math.sin((τ-2.8)*6) : 1;
+    const b = popIn(τ, 5.9, .5);
+    const pulse = τ > 6.5 ? 1 + .045*Math.sin((τ-6.5)*6) : 1;
     const btn = $('btn');
     btn.style.opacity = b.o; btn.style.transform = `translateX(-50%) scale(${b.s*pulse})`;
-    btn.querySelector('i').style.left = (lerp(-150, 950, ((τ-2.8)/1.6) % 1 * (τ>2.8)) ) + 'px';
-    const l = pr(τ, 3.0, 3.5);
+    btn.querySelector('i').style.left = (lerp(-150, 950, ((τ-6.5)/1.6) % 1 * (τ>6.5)) ) + 'px';
+    const l = pr(τ, 7.3, 7.8);
     $('link').style.opacity = l; $('link').style.transform = `translateY(${Math.sin(τ*5)*6*l}px)`;
   }
 ];
