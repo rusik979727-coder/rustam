@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="kk"><head><meta charset="utf-8"><title>Дәрі шкафы 1400 3D</title>
+<meta name="claude:search" content="Interactive 3D model of a 1400×850×600 mm medicine cabinet with two doors and three drawers. Turn it, open it, take it apart, look at the back panel, drawer bottoms and separate worktop, and tap any part for its size. Text in Kazakh, white cabinet on a grey stage. Also: exploded view, furniture assembly scheme, cabinet viewer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#161616,#f3f3f0);--soft:light-dark(#5c5c58,#b5b5af);--stage:light-dark(#cfd0cb,#34352f);--line:light-dark(#d8d8d4,#44443f);--hi:#ffe600}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Golos Text",system-ui,sans-serif;overflow-x:clip}
+header,main{max-width:1240px;margin:auto;padding:20px max(16px,3vw)}
+h1{font-size:clamp(28px,5vw,44px);line-height:1.05;font-weight:600;margin:0 0 6px}
+h2{font-size:24px;line-height:1.15;font-weight:600;margin:36px 0 10px}
+p{margin:0 0 10px;max-width:68ch}header p{color:var(--soft);margin:0}
+#stage{position:relative;height:min(64vh,680px);min-height:380px;background:var(--stage);overflow:hidden}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#lab{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#lab span{position:absolute;transform:translate(-50%,-50%);background:#fff;color:#161616;font-size:13px;line-height:1.2;font-weight:500;padding:3px 7px;border-radius:3px;white-space:nowrap}
+#lab span.d{background:#161616;color:#fff}
+#wait{position:absolute;inset:0;display:grid;place-content:center;color:var(--ink)}
+#info{position:absolute;left:12px;bottom:12px;max-width:calc(100% - 24px);background:var(--hi);color:#161616;padding:10px 14px;border-radius:4px;font-size:15px}
+#info b{display:block;font-size:17px}#info[hidden]{display:none}
+nav{display:flex;flex-wrap:wrap;gap:8px;max-width:1240px;margin:auto;padding:14px max(16px,3vw) 0}
+button{font:500 16px/1.2 inherit;font-family:inherit;min-height:44px;padding:8px 16px;border:1px solid var(--ink);border-radius:4px;background:none;color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible{outline:3px solid #1f6feb;outline-offset:2px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
+.three h3{margin:0;font-size:17px;font-weight:600}.three strong{display:block;font-size:26px;font-weight:600;line-height:1.2}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--soft);font-weight:500}
+tbody tr{cursor:pointer}tbody tr.on{background:var(--hi);color:#161616}td:nth-child(3){white-space:nowrap}td button{all:unset;cursor:pointer;font-weight:600}td button:focus-visible{outline:3px solid #1f6feb}
+@media(max-width:700px){.three{grid-template-columns:1fr;gap:18px}table{font-size:14px}th,td{padding:8px 5px}td:nth-child(3){white-space:normal}}
+</style></head><body>
+<header><h1>Дәрі шкафы 1400×850×600 мм</h1><p>Саусақпен айналдырыңыз, екі саусақпен үлкейтіңіз. Бөлшекті бассаңыз, өлшемі шығады.</p></header>
+<div id="stage"><canvas id="c" aria-label="Шкафтың 3D моделі"></canvas><div id="lab"></div><div id="wait">3D модель жүктеліп жатыр…</div><div id="info" hidden></div></div>
+<nav id="nav"></nav>
+<main>
+<h2>Листтен бөлек алынатындар</h2>
+<div class="three">
+<div><h3>Столешница</h3><strong>1400×600×38 мм</strong><p>1 дана. Екі шеті кромкамен жабылады. Алдына 26 мм шығып тұрады, астынан 8 шуруппен бекітіледі.</p></div>
+<div><h3>Артқы жұқа қабырға</h3><strong>1398×710×3 мм</strong><p>1 дана, ХДФ. Артынан шуруппен әр 150 мм сайын, ортаңғы қабырғаға да бекітіледі.</p></div>
+<div><h3>Суырманың жұқа түбі</h3><strong>542×500×3 мм</strong><p>3 дана, ХДФ. Қораптың астынан әр 120 мм сайын бекітіледі.</p></div>
+</div>
+<h2>Барлық бөлшек</h2>
+<p>Жолды бассаңыз, бөлшек модельде сары болып көрінеді.</p>
+<table><thead><tr><th>№</th><th>Бөлшек</th><th>Өлшемі, мм</th><th>Саны</th></tr></thead><tbody id="tb"></tbody></table>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>{
+const $=i=>document.getElementById(i),L='ЛДСП 16 мм',H='ХДФ 3 мм',B='сатып алынады';
+// код: [атауы, өлшемі, саны, материалы]
+const INFO={'СТ':['Столешница','1400×600×38',1,B],'К1':['Сол бүйір','696×555×16',1,L],'К2':['Ортаңғы қабырға','696×555×16',1,L],'К3':['Оң бүйір','696×555×16',1,L],'К4':['Асты','1400×555×16',1,L],'К5':['Жоғарғы планка, сол жақ','784×100×16',2,L],'К6':['Жоғарғы планка, оң жақ','568×100×16',2,L],'К7':['Күшейткіш планка','784×80×16',1,L],'К8':['Полка','782×450×16',1,L],'Ф1':['Есік','706×400×16',2,L],'Ф2':['Үстіңгі суырманың беті','588×150×16',1,L],'Ф3':['Астыңғы суырманың беті','588×274×16',2,L],'Я1':['Үстіңгі суырма, бүйірі','500×100×16',2,L],'Я2':['Үстіңгі суырма, алды мен арты','510×100×16',2,L],'Я3':['Астыңғы суырма, бүйірі','500×150×16',4,L],'Я4':['Астыңғы суырма, алды мен арты','510×150×16',4,L],'Я5':['Бөлгіш','468×80×16',2,L],'Х1':['Артқы жұқа қабырға','1398×710×3',1,H],'Х2':['Суырманың жұқа түбі','542×500×3',3,H],'Н':['Направляющая','500 мм','3 пар',B],'Т':['Ручка-профиль','160 мм',5,B],'А':['Аяқ','100 мм',6,B]};
+// бөлшек: код, x0,x1, y0,y1 (артынан алдына), z0,z1, жылжу (бөлшектегенде), топ
+const P=[],add=(k,x0,x1,y0,y1,z0,z1,e=[0,0,0],g='',o=[0,0,0],m='')=>P.push({k,b:[x0,x1,y0,y1,z0,z1],e,g,o,m});
+add('СТ',0,1400,-3,597,812,850,[0,0,420]);add('К4',0,1400,0,555,100,116,[0,0,-170]);
+add('К1',0,16,0,555,116,812,[-330,0,0]);add('К2',800,816,0,555,116,812);add('К3',1384,1400,0,555,116,812,[200,0,0]);
+for(const[a,b]of[[0,100],[455,555]]){add('К5',16,800,a,b,796,812,[-150,0,210]);add('К6',816,1384,a,b,796,812,[90,0,210])}
+add('К7',16,800,270,286,732,812,[-150,0,90]);add('К8',17,799,65,515,432,448,[-150,0,0]);
+add('Х1',1,1399,-3,0,101,811,[0,-520,0]);
+for(const x of[50,788,1310])for(const y of[40,475])add('А',x,x+40,y,y+40,0,100,[0,0,-330],'','','leg');
+add('Ф1',2,402,555,571,102,808,[-330,620,0],'d0');add('Т',222,382,551,577,808,810.5,[-330,620,0],'d0','','met');
+add('Ф1',406,806,555,571,102,808,[-200,620,0],'d1');add('Т',426,586,551,577,808,810.5,[-200,620,0],'d1','','met');
+[[102,274,136,150,'Ф3','Я3','Я4',160],[380,274,400,150,'Ф3','Я3','Я4',270],[658,150,675,100,'Ф2','Я1','Я2',390]].forEach(([z,h,b,q,f,s,t,o],i)=>{
+ const g='s'+i,O=[0,o,0],u=[830,330,(i-1)*190],v=(x,y,w)=>[u[0]+x,u[1]+y,u[2]+w];
+ add(f,810,1398,555,571,z,z+h,v(0,190,0),g,O);add('Т',1024,1184,551,577,z+h,z+h+2.5,v(0,190,0),g,O,'met');
+ add(s,829,845,55,555,b,b+q,v(-70,0,0),g,O);add(s,1355,1371,55,555,b,b+q,v(70,0,0),g,O);
+ add(t,845,1355,55,71,b,b+q,v(0,-60,0),g,O);add(t,845,1355,539,555,b,b+q,v(0,60,0),g,O);
+ add('Х2',829,1371,55,555,b-3,b,v(0,0,-75),g,O);
+ if(i==2)for(const c of[1012,1188])add('Я5',c-8,c+8,71,539,b,b+80,v(0,0,0),g,O);
+ for(const[a,c,d]of[[816,829,-150],[1371,1384,150]])add('Н',a,c,53,553,b+27,b+73,v(d,0,0),g,O.map(k=>k*.5),'met')});
+const tb=$('tb');
+for(const k in INFO){const r=tb.insertRow(),[n,s,q,m]=INFO[k];r.dataset.k=k;const b=document.createElement('button');b.textContent=k;r.insertCell().append(b);r.insertCell().textContent=n+' ('+m+')';r.insertCell().textContent=s;r.insertCell().textContent=q;r.onclick=()=>pick(k,true)}
+let pick=()=>{};
+if(!window.THREE)$('wait').textContent='3D модель жүктелмеді. Интернетті тексеріп, бетті қайта ашыңыз.';
+else{
+const T=THREE,rn=new T.WebGLRenderer({canvas:$('c'),antialias:true,alpha:true,preserveDrawingBuffer:true});
+rn.shadowMap.enabled=true;rn.shadowMap.type=T.PCFSoftShadowMap;
+const sc=new T.Scene(),cam=new T.PerspectiveCamera(26,1,50,30000),root=new T.Group();sc.add(root);
+sc.add(new T.HemisphereLight(0xffffff,0xd9dade,2.3));
+const sun=new T.DirectionalLight(0xffffff,1.9);sun.position.set(-1500,3000,2600);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-1900,right:1900,top:1900,bottom:-1900,far:8000});sun.shadow.bias=-.0006;sun.shadow.normalBias=3;sc.add(sun);
+const fl=new T.Mesh(new T.PlaneGeometry(20000,20000),new T.ShadowMaterial({opacity:.2}));fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;sc.add(fl);
+const wood=(()=>{const c=document.createElement('canvas');c.width=1024;c.height=440;const g=c.getContext('2d');g.fillStyle='#c8a988';g.fillRect(0,0,1024,440);let s=7;const R=()=>(s=s*16807%2147483647)/2147483647;for(let i=0;i<420;i++){const y=R()*440,x=R()*900-100,w=150+R()*700;g.strokeStyle=R()>.5?'rgba(120,86,58,.22)':'rgba(240,220,196,.25)';g.lineWidth=.6+R()*2;g.beginPath();g.moveTo(x,y);g.bezierCurveTo(x+w/3,y+R()*10-5,x+w/1.5,y+R()*10-5,x+w,y);g.stroke()}const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t})();
+const mat=p=>p.k=='СТ'?new T.MeshStandardMaterial({map:wood,roughness:.6}):new T.MeshStandardMaterial(p.m=='met'?{color:0x8d949b,metalness:.5,roughness:.4}:p.m=='leg'?{color:0x5d636a,metalness:.3,roughness:.5}:p.k[0]=='Х'?{color:0xa9794f,roughness:.85}:p.k[0]=='Ф'?{color:0xffffff,roughness:.5}:p.k[0]=='Я'?{color:0xf1ede4,roughness:.7}:{color:0xf4f5f3,roughness:.7});
+const V=(x,y,z)=>new T.Vector3(x-700,z,y-280);
+for(const p of P){const[a,b,c,d,e,f]=p.b,geo=p.m=='leg'?new T.CylinderGeometry(20,24,f-e,24):new T.BoxGeometry(b-a,f-e,d-c);
+ p.o=p.o||[0,0,0];p.ms=new T.Mesh(geo,mat(p));p.ms.castShadow=p.ms.receiveShadow=true;p.ms.userData=p;p.col=p.ms.material.color.clone();
+ if(p.m!='leg')p.ms.add(new T.LineSegments(new T.EdgesGeometry(geo),new T.LineBasicMaterial({color:0x4a4a46,transparent:true,opacity:.55})));
+ root.add(p.ms)}
+const dims=new T.Group();sc.add(dims);
+// көрініс: open, explode, бұрыш (azimuth, elevation), not қандай бөлшектер, жазулар, өлшемдер
+const box=[[[0,640,0],[1400,640,0],'1400'],[[1460,-3,0],[1460,-3,850],'850'],[[1460,-3,850],[1460,597,850],'600']];
+const VW={closed:{t:'Жабық',o:0,e:0,a:-32,h:20,d:[[[0,690,0],[1400,690,0],'1400'],[[-60,597,0],[-60,597,850],'850'],[[1460,-3,850],[1460,597,850],'600']]},
+open:{t:'Ашық',o:1,e:0,a:-24,h:27},
+explode:{t:'Бөлшектелген',o:0,e:1,a:-33,h:24,l:1},
+back:{t:'Артқы қабырға',o:0,e:0,a:148,h:16,only:p=>1,ex:{'Х1':[0,-420,0]},d:[[[1,-423,860],[1399,-423,860],'1398'],[[1450,-423,101],[1450,-423,811],'710']],tag:{'Х1':'Х1 · ХДФ 3 мм'}},
+drawer:{t:'Суырма',o:0,e:0,a:-34,h:26,only:p=>p.g=='s2',ex:{'Х2':[0,0,-190],'Ф2':[0,230,0],'Т':[0,230,0]},d:[[[829,600,440],[1371,600,440],'542'],[[1410,55,482],[1410,555,482],'500']],l:1,tag:{'Х2':'Х2 · түбі, ХДФ 3 мм'}},
+top:{t:'Столешница',o:0,e:0,a:-30,h:28,only:p=>1,ex:{'СТ':[0,0,330]},d:[[[0,650,1180],[1400,650,1180],'1400'],[[1460,-3,1180],[1460,597,1180],'600'],[[-50,597,1142],[-50,597,1180],'38']],tag:{'СТ':'Столешница 38 мм'}}};
+let cur={o:0,e:0},view=VW.closed,az=-32,el=20,zoom=1,sel=null,raf=0,anim=0;
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function place(o,e,k){for(const p of P){const[a,b,c,d,f,g]=p.b,x=view.ex?.[p.k]||[0,0,0],m=p.ms;m.visible=!view.only||!!view.only(p);
+ const w=i=>p.e[i]*e+p.o[i]*o+x[i]*k;m.rotation.y=0;m.position.copy(V((a+b)/2+w(0),(c+d)/2+w(1),(f+g)/2+w(2)));
+ if(p.g[0]=='d'&&o){const L=p.g=='d0',hx=L?2:806,t=o*1.75*(L?-1:1),q=m.position.clone().sub(V(hx,571,(f+g)/2)).applyAxisAngle(new T.Vector3(0,1,0),t);m.position.copy(V(hx,571,(f+g)/2).add(q));m.rotation.y=t}}
+ root.updateMatrixWorld(true)}
+const labs=[];
+function deco(){dims.clear();$('lab').replaceChildren();labs.length=0;const mk=(t,c,v)=>{const s=document.createElement('span');s.textContent=t;if(c)s.className=c;$('lab').append(s);labs.push([s,v])};
+ for(const[p,q,t]of view.d||[]){const A=V(...p),C=V(...q),n=[A,C],ax=C.clone().sub(A).normalize(),pr=Math.abs(ax.y)>.5?new T.Vector3(1,0,0):new T.Vector3(0,1,0);for(const z of[A,C])n.push(z.clone().addScaledVector(pr,18),z.clone().addScaledVector(pr,-18));dims.add(new T.LineSegments(new T.BufferGeometry().setFromPoints(n),new T.LineBasicMaterial({color:0x161616})));mk(t,'d',A.clone().lerp(C,.5))}
+ const seen={};if(view.l||view.tag)for(const p of P){const tg=view.tag?.[p.k];if(!p.ms.visible||(!view.l&&!tg)||'ТНА'.includes(p.k)&&p.k!='Н'&&view!=VW.explode)continue;if(seen[p.k])continue;seen[p.k]=1;mk(tg||(p.k=='СТ'?'Столешница':p.k),'',p.ms.position.clone())}}
+function fit(){const w=$('stage').clientWidth,h=$('stage').clientHeight;if(rn.domElement.width!=Math.round(w*rn.getPixelRatio())||rn.domElement.height!=Math.round(h*rn.getPixelRatio()))rn.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
+ const bb=new T.Box3();for(const p of P)if(p.ms.visible)bb.expandByObject(p.ms);const pts=[];for(const p of P)if(p.ms.visible){const b=new T.Box3().setFromObject(p.ms);for(let i=0;i<8;i++)pts.push(new T.Vector3(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z))}
+ for(const[p,q]of view.d||[])pts.push(V(...p),V(...q));
+ const A=az*Math.PI/180,E=el*Math.PI/180,dir=new T.Vector3(Math.sin(A)*-1*Math.cos(E),Math.sin(E),Math.cos(A)*Math.cos(E)),c=bb.getCenter(new T.Vector3()),r=new T.Vector3(0,1,0).cross(dir).normalize(),u=dir.clone().cross(r),ty=Math.tan(cam.fov*Math.PI/360)*.88,tx=ty*cam.aspect;let D=0;
+ for(let n=0;n<4;n++){D=0;for(const p of pts){const q=p.clone().sub(c),z=q.dot(dir);D=Math.max(D,Math.abs(q.dot(r))/tx+z,Math.abs(q.dot(u))/ty+z)}let a=[9,-9,9,-9];for(const p of pts){const q=p.clone().sub(c),z=D-q.dot(dir),X=q.dot(r)/z,Y=q.dot(u)/z;a=[Math.min(a[0],X),Math.max(a[1],X),Math.min(a[2],Y),Math.max(a[3],Y)]}c.addScaledVector(r,(a[0]+a[1])/2*D).addScaledVector(u,(a[2]+a[3])/2*D)}
+ cam.position.copy(c).addScaledVector(dir,D/zoom);cam.lookAt(c);cam.updateMatrixWorld()}
+function draw(){raf=0;fit();const lo=view==VW.explode?-400*cur.e:0;fl.position.y=lo;fl.visible=view!=VW.drawer&&el>0;rn.render(sc,cam);const w=$('stage').clientWidth,h=$('stage').clientHeight,q=[];
+ for(const[s,v]of labs){const p=v.clone().project(cam);q.push({s,x:(p.x+1)*w/2,y:(1-p.y)*h/2,w:s.offsetWidth/2+3,h:s.offsetHeight/2+3})}
+ for(let n=0;n<60;n++)for(let i=0;i<q.length;i++)for(let j=0;j<i;j++){const a=q[i],b=q[j],dx=a.w+b.w-Math.abs(a.x-b.x),dy=a.h+b.h-Math.abs(a.y-b.y);if(dx>0&&dy>0){if(dx<dy){const k=(a.x<b.x?-1:1)*dx/2;a.x+=k;b.x-=k}else{const k=(a.y<b.y?-1:1)*dy/2;a.y+=k;b.y-=k}}}
+ for(const a of q){a.s.style.left=Math.min(w-a.w,Math.max(a.w,a.x))+'px';a.s.style.top=Math.min(h-a.h,Math.max(a.h,a.y))+'px'}}
+const ask=()=>{raf=raf||requestAnimationFrame(draw)};
+function show(n,now){view=VW[n];zoom=1;az=view.a;el=view.h;const f={...cur};cancelAnimationFrame(anim);for(const b of $('nav').children)b.setAttribute('aria-pressed',b.dataset.v==n);$('lab').replaceChildren();labs.length=0;dims.clear();const t0=performance.now(),S=now||calm?0:700;
+ const step=t=>{const k=S?Math.min(1,Math.max(0,(t-t0)/S)):1,q=k*k*(3-2*k);cur={o:f.o+(view.o-f.o)*q,e:f.e+(view.e-f.e)*q};place(cur.o,cur.e,q);if(k<1){anim=requestAnimationFrame(step);draw()}else{deco();draw()}};step(t0)}
+pick=(k,go)=>{sel=sel==k?null:k;for(const p of P){const y=p.k==sel;p.ms.material.color.set(y?0xffd800:p.col);p.ms.material.emissive?.set(y?0x3a3000:0)}
+ for(const r of tb.rows)r.classList.toggle('on',r.dataset.k==sel);const i=$('info');i.hidden=!sel;if(sel){const[n,s,q,m]=INFO[sel];i.replaceChildren();const b=document.createElement('b');b.textContent=sel+' · '+n;i.append(b,s+' мм'.repeat(!s.includes('мм'))+', '+q+(typeof q=='number'?' дана':'')+', '+m);if(go){if(view!=VW.explode)show('explode');$('stage').scrollIntoView({block:'center',behavior:calm?'auto':'smooth'})}}ask()};
+for(const k in VW){const b=document.createElement('button');b.textContent=VW[k].t;b.dataset.v=k;b.id='v-'+k;b.onclick=()=>show(k);$('nav').append(b)}
+const pt=new Map(),cv=$('c');let mv=0,pd=0;
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pt.set(e.pointerId,[e.clientX,e.clientY]);if(pt.size==1)mv=0;pd=0};
+cv.onpointermove=e=>{const o=pt.get(e.pointerId);if(!o)return;const dx=e.clientX-o[0],dy=e.clientY-o[1];pt.set(e.pointerId,[e.clientX,e.clientY]);mv+=Math.abs(dx)+Math.abs(dy);
+ if(pt.size==2){const[a,b]=[...pt.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd)zoom=Math.min(5,Math.max(.6,zoom*d/pd));pd=d;mv=99}else{az+=dx*.45;el=Math.min(88,Math.max(-35,el+dy*.35))}ask()};
+cv.onpointerup=cv.onpointercancel=e=>{pt.delete(e.pointerId);pd=0;if(mv<8&&e.type=='pointerup'){const r=cv.getBoundingClientRect(),rc=new T.Raycaster();rc.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2),cam);const h=rc.intersectObjects(P.filter(p=>p.ms.visible).map(p=>p.ms),false)[0];if(h)pick(h.object.userData.k);else if(sel)pick(sel)}};
+cv.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.min(5,Math.max(.6,zoom*Math.exp(-e.deltaY*.0012)));ask()},{passive:false});
+rn.setPixelRatio(Math.min(2,devicePixelRatio));$('wait').remove();show('closed',true);const ro=new ResizeObserver(ask);ro.observe($('stage'));window.showView=n=>show(n,true)}
+}</script></body></html>
